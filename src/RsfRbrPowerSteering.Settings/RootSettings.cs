@@ -16,7 +16,14 @@ public class RootSettings
             {
                 await using Stream stream = SettingsFile.OpenRead();
 
-                return await JsonSerializer.DeserializeAsync<RootSettings>(stream);
+                return await JsonSerializer.DeserializeAsync<RootSettings>(
+                    stream,
+                    new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        ReadCommentHandling = JsonCommentHandling.Skip,
+                        AllowTrailingCommas = true
+                    });
             }
 
             return null;

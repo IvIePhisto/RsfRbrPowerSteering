@@ -84,12 +84,20 @@ public sealed class RootSettingsTests
     }
 
     [TestMethod]
-    public async Task LoadAsync_IncompleteJson_KeepsDefaultsForMissingAndMismatchedProperties()
+    public async Task LoadAsync_IncompleteJsonWithRelaxedFormatting_UsesCaseInsensitiveNamesAndKeepsDefaults()
     {
         // Arrange
         await File.WriteAllTextAsync(
             SettingsFilePath,
-            """{ "TargetCarId": 7, "primaryCar": { "WeightKg": 1000 }, "SecondaryCar": {}, "UnknownProperty": true }""");
+            """
+            {
+                // Property matching ignores casing, and comments and trailing commas are permitted.
+                "targetcarid": 7,
+                "primarycar": { "weightkg": 1000, },
+                "secondarycar": {},
+                "unknownproperty": true,
+            }
+            """);
         RootSettings.SettingsFile.Refresh();
 
         // Act
@@ -98,7 +106,9 @@ public sealed class RootSettingsTests
         // Assert
         Assert.IsNotNull(settings);
         Assert.AreEqual(7, settings.TargetCarId);
-        Assert.IsNull(settings.PrimaryCar, "Property names are matched case-sensitively, so 'primaryCar' is ignored.");
+        AssertCarSettings(
+            new CarSettings { SelectedCarId = null, WeightKg = 1000, LockToLockRotation = 0, Drivetrain = Drivetrain.Fwd, FfbSensGravel = null, FfbSensTarmac = null, FfbSensSnow = null },
+            settings.PrimaryCar);
         AssertCarSettings(
             new CarSettings { SelectedCarId = null, WeightKg = 0, LockToLockRotation = 0, Drivetrain = Drivetrain.Fwd, FfbSensGravel = null, FfbSensTarmac = null, FfbSensSnow = null },
             settings.SecondaryCar);
@@ -119,7 +129,6 @@ public sealed class RootSettingsTests
     [DataRow("[]", DisplayName = "Array instead of object")]
     [DataRow("{ \"AdjustmentFwd\": \"100\" }", DisplayName = "Number stored as string")]
     [DataRow("{ \"PrimaryCar\": { \"Drivetrain\": \"Awd\" } }", DisplayName = "Drivetrain stored as name")]
-    [DataRow("{ \"IsDescriptionVisible\": false, }", DisplayName = "Trailing comma")]
     public async Task LoadAsync_InvalidJson_ThrowsSettingsExceptionWrappingJsonException(string fileContent)
     {
         // Arrange
