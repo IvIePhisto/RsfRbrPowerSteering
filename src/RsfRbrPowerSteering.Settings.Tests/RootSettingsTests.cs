@@ -203,11 +203,15 @@ public sealed class RootSettingsTests
             // Assert
             Assert.IsInstanceOfType<IOException>(loadException.InnerException);
             Assert.AreEqual($"Could not load settings: {loadException.InnerException.Message}", loadException.Message);
-            Assert.IsInstanceOfType<IOException>(saveException.InnerException);
+            Assert.IsTrue(saveException.InnerException is IOException or UnauthorizedAccessException);
             Assert.AreEqual($"Could not save settings: {saveException.InnerException.Message}", saveException.Message);
         }
 
         Assert.AreEqual("{}", await File.ReadAllTextAsync(SettingsFilePath), "A failed save must not modify the settings file.");
+        CollectionAssert.AreEqual(
+            new[] { SettingsFilePath },
+            Directory.GetFiles(TestWorkingDirectory.Path),
+            "A failed save must remove its temporary file.");
     }
 
     [TestMethod]

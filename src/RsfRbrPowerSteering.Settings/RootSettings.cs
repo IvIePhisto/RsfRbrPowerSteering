@@ -46,24 +46,45 @@ public class RootSettings
 
     public async Task SaveAsync()
     {
+        string temporaryFilePath = $"{SettingsFile.FullName}.{Guid.NewGuid():N}.tmp";
+
         try
         {
-            await using Stream stream = SettingsFile.Create();
-            await JsonSerializer.SerializeAsync(
-                stream,
-                this,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
+            await using (Stream stream = new FileStream(
+                temporaryFilePath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None))
+            {
+                await JsonSerializer.SerializeAsync(
+                    stream,
+                    this,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+                await stream.FlushAsync();
+            }
+
+            File.Move(temporaryFilePath, SettingsFile.FullName, overwrite: true);
         }
         catch (Exception e)
         {
+            Exception innerException = e;
+            try
+            {
+                File.Delete(temporaryFilePath);
+            }
+            catch (Exception cleanupException)
+            {
+                innerException = new AggregateException(e, cleanupException);
+            }
+
             throw new SettingsException(
                 string.Format(
                     SettingsTexts.RootSettingsSaveErrorFormat,
-                    e.Message),
-                e);
+                    innerException.Message),
+                innerException);
         }
     }
 }
