@@ -57,13 +57,12 @@ public partial class App : Application
             }
 
             await CreateExceptionEntryAsync(exception, "Exception.txt");
-            string currentDirectoryPath = Directory.GetCurrentDirectory();
 
             async Task CreateEntryAsync(FileInfo file)
             {
                 if (file.Exists)
                 {
-                    string entryName = file.FullName[(currentDirectoryPath.Length + 1)..];
+                    string entryName = Path.GetRelativePath(RsfFiles.PersonalRsfIniFile.DirectoryName!, file.FullName);
 
                     try
                     {
