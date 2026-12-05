@@ -135,8 +135,11 @@
   <data name="ImportCarsConfirmation" xml:space="preserve">
     <value>Do you really want to import cars? This will overwrite any existing personal FFB settings for the imported cars.</value>
   </data>
-  <data name="ImportCarsSaveFileDialogTitle" xml:space="preserve">
+  <data name="ImportCarsOpenFileDialogTitle" xml:space="preserve">
     <value>Import cars from…</value>
+  </data>
+  <data name="NoPersonalCarsKnownToRsfError" xml:space="preserve">
+    <value>No personal cars were found in the current RSF data.</value>
   </data>
   <data name="RangeMessageFormat" xml:space="preserve">
     <value>Please enter a whole number between {0} and {1}.</value>
@@ -149,6 +152,9 @@
   </data>
   <data name="WindowTitleFormat" xml:space="preserve">
     <value>RSF RBR Power Steering {0}</value>
+  </data>
+  <data name="TargetCarMissingFromRsfError" xml:space="preserve">
+    <value>The selected target car is no longer available in the current RSF data.</value>
   </data>
   <data name="ApplyScalingConfirmationSingleCarFormat" xml:space="preserve">
     <value>Do you really want to apply scaling to {0}? This will overwrite any existing personal FFB settings for this car.</value>

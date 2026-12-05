@@ -16,10 +16,10 @@ internal class ExportCarsCommand(
     {
         FileInfo? file = _messageService.ChooseSaveFile(
             new DirectoryInfo("."),
-            ViewModelTexts.ExportCarsSaveFileDialogFileName,
+            ViewModelTexts.ExportCarsSaveFileDialogTitle,
             ViewModelTexts.CarsFileDialogFilter,
             ".json",
-            ViewModelTexts.ExportCarsSaveFileDialogTitle);
+            ViewModelTexts.ExportCarsSaveFileDialogFileName);
 
         if (file == null)
         {

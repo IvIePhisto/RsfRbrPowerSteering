@@ -2,6 +2,7 @@ using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 using System.ComponentModel;
+using System.Reflection;
 using System.Text.Json;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
@@ -54,7 +55,7 @@ public sealed class MainViewModelTests
         foreach (CarTemplateViewModel template in new[] { viewModel.PrimaryTemplate, viewModel.SecondaryTemplate })
         {
             Assert.AreEqual(0, template.SelectedCarId);
-            Assert.AreEqual(0, template.WeightKg);
+            Assert.AreEqual(1, template.WeightKg);
             Assert.AreEqual(0, template.LockToLockRotation);
             Assert.AreEqual(0d, template.LockToLockRotationForSlider);
             Assert.IsTrue(template.IsDrivetrainFwd);
@@ -84,8 +85,8 @@ public sealed class MainViewModelTests
         changes.Clear();
         viewModel.IsDescriptionVisible = false;
 
-        // Documents that the setter notifies even when the value did not change.
-        Assert.AreSequenceEqual(["IsDescriptionVisible", "IsDescriptionHidden"], changes);
+        // An unchanged assignment does not notify.
+        Assert.IsEmpty(changes);
 
         viewModel.Commands.ToggleDescriptionVisibility.Execute(null);
 
@@ -154,14 +155,18 @@ public sealed class MainViewModelTests
         Assert.IsEmpty(exceptions);
         Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
         Assert.AreSame(viewModel.DefaultCar, viewModel.Cars[0]);
-        Assert.AreSequenceEqual([540, 720, 900], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
-        Assert.AreSequenceEqual([540d, 720d, 900d], viewModel.LockToLockRotations.Select(rotation => rotation.DoubleValue));
-        Assert.AreSequenceEqual(["540", "720", "900"], viewModel.LockToLockRotations.Select(rotation => rotation.Text));
-        Assert.AreEqual(540, viewModel.LockToLockRotationMinimumForComboBox);
+        Assert.AreSequenceEqual([360, 540, 720, 900], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
+        Assert.AreSequenceEqual([360d, 540d, 720d, 900d], viewModel.LockToLockRotations.Select(rotation => rotation.DoubleValue));
+        Assert.AreSequenceEqual(["360", "540", "720", "900"], viewModel.LockToLockRotations.Select(rotation => rotation.Text));
+        Assert.AreEqual(360, viewModel.LockToLockRotationMinimumForComboBox);
         Assert.AreEqual(900, viewModel.LockToLockRotationMaximumForComboBox);
-        Assert.AreEqual(540d, viewModel.LockToLockRotationMinimumForSlider);
+        Assert.AreEqual(360d, viewModel.LockToLockRotationMinimumForSlider);
         Assert.AreEqual(900d, viewModel.LockToLockRotationMaximumForSlider);
         Assert.AreEqual(1, rotationsChangedCount);
+        Assert.AreEqual(800, viewModel.PrimaryTemplate.WeightKg, "Missing settings use the lightest known car.");
+        Assert.AreEqual(360, viewModel.PrimaryTemplate.LockToLockRotation, "Missing settings use the minimum rotation.");
+        Assert.AreEqual(1400, viewModel.SecondaryTemplate.WeightKg, "Missing settings use the heaviest known car.");
+        Assert.AreEqual(900, viewModel.SecondaryTemplate.LockToLockRotation, "Missing settings use the maximum rotation.");
 
         CarViewModel car2 = fixture.Car(2);
         Assert.AreEqual("Car 2", car2.Name);
@@ -184,7 +189,9 @@ public sealed class MainViewModelTests
         Assert.AreEqual(100, car1.FfbSensPersonal.Gravel);
         Assert.AreEqual(200, car1.FfbSensPersonal.Tarmac);
         Assert.AreEqual(300, car1.FfbSensPersonal.Snow);
-        Assert.IsNull(car1.FfbSensCalculated.Gravel, "Loading without settings does not calculate.");
+        Assert.AreEqual(300, car1.FfbSensCalculated.Gravel, "With no settings, startup resets defaults and calculates.");
+        Assert.AreEqual(300, car1.FfbSensCalculated.Tarmac);
+        Assert.AreEqual(300, car1.FfbSensCalculated.Snow);
 
         Assert.IsFalse(viewModel.Commands.Load.CanExecute(null));
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null));
@@ -226,16 +233,16 @@ public sealed class MainViewModelTests
         Assert.AreEqual(expectedPrimarySurface, viewModel.Adjustments.PrimarySurface);
         Assert.IsNull(viewModel.TargetCar, "Unknown target car ids are ignored.");
         Assert.IsFalse(viewModel.IsDescriptionVisible);
-        Assert.AreEqual(0, viewModel.Adjustments.WeightRatio);
-        Assert.AreEqual(10, viewModel.Adjustments.Fwd, "Missing adjustments deserialize as 0 and are clamped to the minimum.");
-        Assert.AreEqual(10, viewModel.Adjustments.Rwd);
-        Assert.AreEqual(10, viewModel.Adjustments.Awd);
-        Assert.AreEqual(10, viewModel.Adjustments.Gravel);
-        Assert.AreEqual(10, viewModel.Adjustments.Tarmac);
-        Assert.AreEqual(10, viewModel.Adjustments.Snow);
+        Assert.AreEqual(50, viewModel.Adjustments.WeightRatio, "Missing adjustment keys preserve the ViewModel's default.");
+        Assert.AreEqual(100, viewModel.Adjustments.Fwd, "Missing adjustment keys preserve the ViewModel's default.");
+        Assert.AreEqual(100, viewModel.Adjustments.Rwd);
+        Assert.AreEqual(100, viewModel.Adjustments.Awd);
+        Assert.AreEqual(100, viewModel.Adjustments.Gravel);
+        Assert.AreEqual(100, viewModel.Adjustments.Tarmac);
+        Assert.AreEqual(100, viewModel.Adjustments.Snow);
         Assert.AreEqual(0, viewModel.PrimaryTemplate.SelectedCarId, "Missing car settings leave the templates unchanged.");
         Assert.AreEqual(0, viewModel.PrimaryTemplate.LockToLockRotation);
-        Assert.AreEqual(0, viewModel.SecondaryTemplate.WeightKg);
+        Assert.AreEqual(1, viewModel.SecondaryTemplate.WeightKg);
     }
 
     [TestMethod]
@@ -334,7 +341,8 @@ public sealed class MainViewModelTests
         Assert.AreEqual(350, car2.Snow);
         Assert.AreEqual(100, fixture.Car(1).FfbSensCalculated.Gravel);
         Assert.AreEqual(300, fixture.Car(5).FfbSensCalculated.Snow);
-        Assert.AreEqual(500, fixture.Car(6).FfbSensCalculated.Tarmac);
+        Assert.AreEqual(10, fixture.Car(6).FfbSensCalculated.Tarmac,
+            "The personal rotation override extrapolates below the minimum and is clamped.");
         Assert.IsNull(viewModel.DefaultCar.FfbSensCalculated.Gravel);
 
         viewModel.Adjustments.WeightRatio = 100;
@@ -353,11 +361,115 @@ public sealed class MainViewModelTests
 
         viewModel.SecondaryTemplate.LockToLockRotation = 900;
 
-        Assert.AreEqual(400, car2.Tarmac, "Changing the rotation via the combo box does not recalculate (250 expected otherwise).");
+        Assert.AreEqual(250, car2.Tarmac, "Changing the rotation via the combo box recalculates.");
 
         viewModel.SecondaryTemplate.LockToLockRotationForSlider = 540;
 
         Assert.AreEqual(175, car2.Tarmac, "Changing the rotation via the slider recalculates.");
+    }
+
+    [TestMethod]
+    public void PersonalRotationOverride_IsListedSelectedAndUsedForCalculation()
+    {
+        TestRsfData.WriteCars(TestRsfData.StandardCars);
+        TestRsfData.WritePersonalCars(
+        [
+            .. TestRsfData.StandardPersonalCars
+                .Select(car => car.Id == 6 ? car with { SteeringRotation = 630 } : car)
+        ]);
+        var fixture = new ViewModelFixture();
+        MainViewModel viewModel = fixture.ViewModel;
+
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.Load);
+
+        Assert.IsEmpty(exceptions);
+        Assert.IsTrue(viewModel.LockToLockRotations.Any(rotation => rotation.IntValue == 630));
+        viewModel.PrimaryTemplate.SelectedCarId = 6;
+        Assert.AreEqual(630, viewModel.PrimaryTemplate.LockToLockRotation);
+        Assert.AreEqual(630d, viewModel.PrimaryTemplate.LockToLockRotationForSlider);
+        viewModel.SecondaryTemplate.SelectedCarId = 1;
+        viewModel.Adjustments.WeightRatio = 0;
+
+        Assert.AreEqual(2100, fixture.Car(2).FfbSensCalculated.Gravel,
+            "The 630-degree personal override determines the rotation interpolation.");
+    }
+
+    [TestMethod]
+    public void PersonalRotationOverride_ChangesThatCarsCalculatedSensitivity()
+    {
+        TestRsfData.WriteCars(TestRsfData.StandardCars);
+        TestRsfData.WritePersonalCars(
+        [
+            .. TestRsfData.StandardPersonalCars
+                .Select(car => car.Id == 6 ? car with { SteeringRotation = null } : car)
+        ]);
+        var fixture = new ViewModelFixture();
+        Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.Load));
+        MainViewModel viewModel = fixture.ViewModel;
+        viewModel.PrimaryTemplate.SelectedCarId = 1;
+        viewModel.SecondaryTemplate.SelectedCarId = 3;
+        var sensitivityAtRsfRotation = (
+            fixture.Car(6).FfbSensCalculated.Gravel,
+            fixture.Car(6).FfbSensCalculated.Tarmac,
+            fixture.Car(6).FfbSensCalculated.Snow);
+
+        TestRsfData.WritePersonalCars(
+        [
+            .. TestRsfData.StandardPersonalCars
+                .Select(car => car.Id == 6 ? car with { SteeringRotation = 360 } : car)
+        ]);
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
+
+        Assert.IsEmpty(exceptions);
+        Assert.AreEqual(360, fixture.Car(6).LockToLockRotation);
+        Assert.AreNotEqual(sensitivityAtRsfRotation, (
+            fixture.Car(6).FfbSensCalculated.Gravel,
+            fixture.Car(6).FfbSensCalculated.Tarmac,
+            fixture.Car(6).FfbSensCalculated.Snow));
+    }
+
+    [TestMethod]
+    public void ReloadCars_RemovedPersonalRotationOverride_RevertsSelectedCarToRsfRotation()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        MainViewModel viewModel = fixture.ViewModel;
+        viewModel.PrimaryTemplate.SelectedCarId = 6;
+        Assert.AreEqual(360, viewModel.PrimaryTemplate.LockToLockRotation);
+        TestRsfData.WritePersonalCars(
+        [
+            .. TestRsfData.StandardPersonalCars
+                .Select(car => car.Id == 6 ? car with { SteeringRotation = null } : car)
+        ]);
+
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
+
+        Assert.IsEmpty(exceptions);
+        Assert.AreEqual(720, fixture.Car(6).LockToLockRotation);
+        Assert.AreEqual(6, viewModel.PrimaryTemplate.SelectedCarId);
+        Assert.AreEqual(720, viewModel.PrimaryTemplate.LockToLockRotation);
+        Assert.AreSequenceEqual([540, 720, 900], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
+    }
+
+    [TestMethod]
+    public void SelectedCarsRotationComboAndDrivetrainChanges_RecalculateSensitivities()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        MainViewModel viewModel = fixture.ViewModel;
+        FfbSensViewModel car2 = fixture.Car(2).FfbSensCalculated;
+        Assert.AreEqual(300, car2.Gravel);
+
+        viewModel.PrimaryTemplate.SelectedCarId = 1;
+        viewModel.SecondaryTemplate.SelectedCarId = 3;
+        Assert.AreEqual(600, car2.Gravel, "Selecting template cars recalculates.");
+
+        viewModel.SecondaryTemplate.LockToLockRotation = 540;
+        Assert.AreEqual(300, car2.Gravel, "Changing the rotation combo box recalculates.");
+
+        viewModel.Adjustments.Awd = 200;
+        int beforeDrivetrainChange = car2.Gravel!.Value;
+        viewModel.PrimaryTemplate.IsDrivetrainAwd = true;
+        Assert.AreNotEqual(beforeDrivetrainChange, car2.Gravel,
+            "Changing a template drivetrain recalculates with the new drivetrain factor.");
     }
 
     [TestMethod]
@@ -367,13 +479,14 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 2;
         viewModel.SecondaryTemplate.SelectedCarId = 1;
+        viewModel.TargetCar = fixture.Car(1);
         CarViewModel car2 = fixture.Car(2);
         int rotationsChangedCount = 0;
         viewModel.LockToLockRotationsChanged += () => rotationsChangedCount++;
         TestRsfData.WritePersonalCars(
             new TestRsfData.PersonalCar(2, 400, 500, 600),
             new TestRsfData.PersonalCar(5, 100, 200, 300),
-            new TestRsfData.PersonalCar(7, 700, 800, 900));
+            new TestRsfData.PersonalCar(7, 700, 800, 900, 400));
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
 
@@ -383,40 +496,52 @@ public sealed class MainViewModelTests
         Assert.AreEqual(400, car2.FfbSensPersonal.Gravel);
         Assert.AreEqual(500, car2.FfbSensPersonal.Tarmac);
         Assert.AreEqual(600, car2.FfbSensPersonal.Snow);
-        Assert.AreEqual("Car 7 [360° 800kg RWD]", fixture.Car(7).Description);
+        Assert.AreEqual("Car 7 [400° 800kg RWD]", fixture.Car(7).Description);
 
-        // Documents the faulty sorted insert of new rotations (expected: 360, 540, 900).
-        Assert.AreSequenceEqual([540, 900, 360], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
-        Assert.AreEqual(360, viewModel.LockToLockRotationMinimumForComboBox);
+        Assert.AreSequenceEqual([400, 540, 900], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
+        var rotationsByValue = (IReadOnlyDictionary<int, LockToLockRotationViewModel>)typeof(MainViewModel)
+            .GetField("_lockToLockRotationsByIntValue", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(viewModel)!;
+        foreach (LockToLockRotationViewModel rotation in viewModel.LockToLockRotations)
+        {
+            Assert.AreSame(rotation, rotationsByValue[rotation.IntValue]);
+        }
+        Assert.AreEqual(400, viewModel.LockToLockRotationMinimumForComboBox);
         Assert.AreEqual(900, viewModel.LockToLockRotationMaximumForComboBox);
         Assert.AreEqual(1, rotationsChangedCount);
 
         Assert.AreEqual(400, viewModel.PrimaryTemplate.FfbSensGravel);
         Assert.AreEqual(500, viewModel.PrimaryTemplate.FfbSensTarmac);
         Assert.AreEqual(600, viewModel.PrimaryTemplate.FfbSensSnow);
-        Assert.AreEqual(1, viewModel.SecondaryTemplate.SelectedCarId, "Removed cars stay selected in templates.");
-        // Reloading recalculates; the negative extrapolation for car 7 is floored to 1 (below FfbSensMinimum).
-        Assert.AreEqual(1, fixture.Car(7).FfbSensCalculated.Gravel);
+        Assert.AreEqual(0, viewModel.SecondaryTemplate.SelectedCarId, "A removed selected car falls back to the default id.");
+        Assert.AreEqual(1000, viewModel.SecondaryTemplate.WeightKg, "Falling back preserves template values.");
+        Assert.AreEqual(540, viewModel.SecondaryTemplate.LockToLockRotation);
+        Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
+        Assert.AreEqual(10, fixture.Car(7).FfbSensCalculated.Gravel, "Calculated values clamp to the supported minimum.");
     }
 
     [TestMethod]
-    public void ReloadCars_NoKnownPersonalCars_FailsAndLeavesExclusiveCommandRunning()
+    public void ReloadCars_NoKnownPersonalCars_ShowsLocalizedErrorAndResetsCommandStateWithoutWriting()
     {
         ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         var reloadCommand = (INotifyPropertyChanged)viewModel.Commands.ReloadCars;
         List<string?> commandChanges = ViewModelFixture.RecordPropertyChanges(reloadCommand);
         TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(99, 100, 100, 100));
+        string iniBefore = TestRsfData.ReadPersonalIniText();
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
 
-        Assert.IsInstanceOfType<InvalidOperationException>(Assert.ContainsSingle(exceptions));
-        Assert.AreSame(viewModel.DefaultCar, Assert.ContainsSingle(viewModel.Cars));
-        Assert.IsTrue(viewModel.IsExclusiveCommandRunning);
-        Assert.IsFalse(viewModel.Commands.ReloadCars.CanExecute(null));
-        Assert.IsFalse(viewModel.Commands.Exit.CanExecute(null));
-        Assert.AreSequenceEqual(["IsRunning"], commandChanges);
-        Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount, "Only the initial load requested a requery.");
+        Assert.IsEmpty(exceptions);
+        Assert.AreSequenceEqual(["No personal cars were found in the current RSF data."], fixture.MessageService.Errors);
+        Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
+        Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
+        Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
+        Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null), "Reload remains available to retry after fixing RSF data.");
+        Assert.IsTrue(viewModel.Commands.Exit.CanExecute(null));
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null), "Scaling is disabled when the latest car load failed.");
+        Assert.AreSequenceEqual(["IsRunning", "IsRunning"], commandChanges);
+        Assert.AreEqual(2, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
 
     [TestMethod]
@@ -468,8 +593,8 @@ public sealed class MainViewModelTests
 
         Assert.IsEmpty(exceptions);
         Assert.AreEqual(0, viewModel.PrimaryTemplate.SelectedCarId);
-        Assert.AreEqual(540, viewModel.PrimaryTemplate.LockToLockRotation);
-        Assert.AreEqual(540d, viewModel.PrimaryTemplate.LockToLockRotationForSlider);
+        Assert.AreEqual(360, viewModel.PrimaryTemplate.LockToLockRotation);
+        Assert.AreEqual(360d, viewModel.PrimaryTemplate.LockToLockRotationForSlider);
         Assert.AreEqual(800, viewModel.PrimaryTemplate.WeightKg);
         Assert.IsTrue(viewModel.PrimaryTemplate.IsDrivetrainFwd);
         Assert.AreEqual(0, viewModel.SecondaryTemplate.SelectedCarId);
@@ -489,6 +614,12 @@ public sealed class MainViewModelTests
         viewModel.Adjustments.Rwd = 50;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
         viewModel.SecondaryTemplate.SelectedCarId = 3;
+        CarFfbSens expectedCar6 = new()
+        {
+            Gravel = fixture.Car(6).FfbSensCalculated.Gravel,
+            Tarmac = fixture.Car(6).FfbSensCalculated.Tarmac,
+            Snow = fixture.Car(6).FfbSensCalculated.Snow
+        };
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ApplyScaling);
 
@@ -499,10 +630,12 @@ public sealed class MainViewModelTests
         Assert.AreEqual(TestRsfData.FfbSens(450, 400, 350), ini[2]);
         Assert.AreEqual(TestRsfData.FfbSens(500, 500, 500), ini[3]);
         Assert.AreEqual(TestRsfData.FfbSens(100, 200, 300), ini[5]);
-        Assert.AreEqual(TestRsfData.FfbSens(500, 500, 500), ini[6]);
+        Assert.AreEqual(
+            TestRsfData.FfbSens(expectedCar6.Gravel, expectedCar6.Tarmac, expectedCar6.Snow),
+            ini[6]);
         Assert.AreEqual(TestRsfData.FfbSens(700, 700, 700), ini[99], "Cars unknown to RSF are not scaled.");
         Assert.AreEqual(450, fixture.Car(2).FfbSensPersonal.Gravel);
-        Assert.AreEqual(500, fixture.Car(6).FfbSensPersonal.Snow);
+        Assert.AreEqual(expectedCar6.Snow, fixture.Car(6).FfbSensPersonal.Snow);
         Assert.AreEqual(1, viewModel.PrimaryTemplate.SelectedCarId);
         Assert.AreEqual(3, viewModel.SecondaryTemplate.SelectedCarId);
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
@@ -532,7 +665,7 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
-    public void ApplyScaling_TargetCarNoLongerKnownToRsf_FailsWithoutWritingPersonalData()
+    public void ApplyScaling_TargetCarNoLongerKnownToRsf_ShowsLocalizedErrorAndAbortsWithoutWriting()
     {
         ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
@@ -542,9 +675,13 @@ public sealed class MainViewModelTests
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ApplyScaling);
 
-        Assert.IsInstanceOfType<KeyNotFoundException>(Assert.ContainsSingle(exceptions));
+        Assert.IsEmpty(exceptions);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
-        Assert.IsTrue(viewModel.IsExclusiveCommandRunning);
+        Assert.AreSequenceEqual(
+            ["The selected target car is no longer available in the current RSF data."],
+            fixture.MessageService.Errors);
+        Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
+        Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
     }
 
     [TestMethod]
@@ -586,9 +723,8 @@ public sealed class MainViewModelTests
         MessageServiceStub.FileDialog dialog = Assert.ContainsSingle(fixture.MessageService.FileDialogs);
         Assert.AreEqual(TestWorkingDirectory.Path, dialog.InitialDirectory.TrimEnd(Path.DirectorySeparatorChar));
 
-        // Documents swapped arguments: the title receives the file name and vice versa.
-        Assert.AreEqual("Personal Car Settings.json", dialog.Title);
-        Assert.AreEqual("Export cars into…", dialog.FileName);
+        Assert.AreEqual("Export cars into…", dialog.Title);
+        Assert.AreEqual("Personal Car Settings.json", dialog.FileName);
         Assert.AreEqual("JSON File (*.json)|*.json", dialog.Filter);
         Assert.AreEqual(".json", dialog.DefaultExtension);
         Dictionary<int, PersonalCarFfbSens>? exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
@@ -657,19 +793,13 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
-    public void ApplyScaling_NotLoaded_LoadsCarsWithoutWritingCalculatedFfbSens()
+    public void ApplyScaling_NotLoaded_CannotExecute()
     {
         TestRsfData.WriteStandard();
         var fixture = new ViewModelFixture();
         MainViewModel viewModel = fixture.ViewModel;
-        IReadOnlyDictionary<int, PersonalCarFfbSens> iniBefore = TestRsfData.ReadPersonalFfbSens();
-
-        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ApplyScaling);
-
-        IReadOnlyDictionary<int, PersonalCarFfbSens> iniAfter = TestRsfData.ReadPersonalFfbSens();
-        Assert.IsEmpty(exceptions);
-        Assert.AreSequenceEqual([ApplyScalingAllCarsQuestion], fixture.MessageService.Questions);
-        Assert.AreSequenceEqual(iniBefore.OrderBy(kvp => kvp.Key).ToArray(), iniAfter.OrderBy(kvp => kvp.Key).ToArray(), "Recalculation is disabled before the first load.");
-        Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
+        Assert.IsEmpty(fixture.MessageService.Questions);
+        Assert.AreSame(viewModel.DefaultCar, Assert.ContainsSingle(viewModel.Cars));
     }
 }

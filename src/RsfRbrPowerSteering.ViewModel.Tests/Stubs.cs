@@ -30,6 +30,8 @@ internal sealed class MessageServiceStub : IMessageService
 
     public List<string> Questions { get; } = [];
 
+    public List<string> Errors { get; } = [];
+
     public List<FileDialog> FileDialogs { get; } = [];
 
     public bool Ask(string question)
@@ -54,7 +56,7 @@ internal sealed class MessageServiceStub : IMessageService
     }
 
     public void ShowErrorMessage(string message)
-        => throw new NotSupportedException("The view model is not expected to show error messages.");
+        => Errors.Add(message);
 
     public void ShowExceptionError(Exception exception)
         => throw new NotSupportedException("The view model is not expected to show exceptions.");

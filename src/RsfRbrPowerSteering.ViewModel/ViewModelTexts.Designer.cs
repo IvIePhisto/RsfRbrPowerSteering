@@ -126,9 +126,18 @@ namespace RsfRbrPowerSteering.ViewModel {
         /// <summary>
         ///   Looks up a localized string similar to Import cars from….
         /// </summary>
-        internal static string ImportCarsSaveFileDialogTitle {
+        internal static string ImportCarsOpenFileDialogTitle {
             get {
-                return ResourceManager.GetString("ImportCarsSaveFileDialogTitle", resourceCulture);
+                return ResourceManager.GetString("ImportCarsOpenFileDialogTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No personal cars were found in the current RSF data..
+        /// </summary>
+        internal static string NoPersonalCarsKnownToRsfError {
+            get {
+                return ResourceManager.GetString("NoPersonalCarsKnownToRsfError", resourceCulture);
             }
         }
         
@@ -156,6 +165,15 @@ namespace RsfRbrPowerSteering.ViewModel {
         internal static string VersionTextFormat {
             get {
                 return ResourceManager.GetString("VersionTextFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The selected target car is no longer available in the current RSF data..
+        /// </summary>
+        internal static string TargetCarMissingFromRsfError {
+            get {
+                return ResourceManager.GetString("TargetCarMissingFromRsfError", resourceCulture);
             }
         }
         

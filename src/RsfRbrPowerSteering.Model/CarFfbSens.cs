@@ -2,6 +2,9 @@
 
 public struct CarFfbSens
 {
+    public const int MinimumSensitivity = 10;
+    public const int MaximumSensitivity = 5000;
+
     public int? Gravel { get; set; }
     public int? Tarmac { get; set; }
     public int? Snow { get; set; }
@@ -10,11 +13,10 @@ public struct CarFfbSens
     {
         if (sensitivity.HasValue)
         {
-            int result = Convert.ToInt32(Math.Round(sensitivity.Value * factor));
-
-            return result <= 0
-                ? 1
-                : result;
+            int result = Convert.ToInt32(Math.Round(
+                sensitivity.Value * factor,
+                MidpointRounding.AwayFromZero));
+            return Math.Clamp(result, MinimumSensitivity, MaximumSensitivity);
         }
         else
         {

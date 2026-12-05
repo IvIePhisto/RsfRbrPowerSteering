@@ -62,11 +62,30 @@ public sealed class CalculationUtilityTests
 
         // Assert
         Assert.HasCount(5, result);
-        Assert.AreEqual((865, (int?)null, 3), ToTuple(result[1]), "RWD car: neutral values (865, 2.9 -> 3).");
+        Assert.AreEqual((865, (int?)null, 10), ToTuple(result[1]), "RWD car: the calculated snow sensitivity below the minimum clamps to 10.");
         Assert.AreEqual(ToTuple(result[1]), ToTuple(result[2]), "Cars with identical characteristics get identical values.");
-        Assert.AreEqual((216, (int?)null, 1), ToTuple(result[3]), "FWD car: 865 * 0.25 = 216.25 -> 216, 3 * 0.25 = 0.75 -> 1.");
-        Assert.AreEqual((2600, (int?)null, 1), ToTuple(result[4]), "AWD car: 1300 * 2 = 2600, snow 0 is raised to the minimum of 1.");
-                Assert.AreEqual((1300, (int?)null, 1), ToTuple(result[5]), "RWD car with a different rotation is calculated separately.");
+        Assert.AreEqual((216, (int?)null, 10), ToTuple(result[3]), "FWD car: 865 * 0.25 = 216.25 -> 216, snow below the supported range clamps to 10.");
+        Assert.AreEqual((2600, (int?)null, 10), ToTuple(result[4]), "AWD car: 1300 * 2 = 2600, snow below the supported range clamps to 10.");
+        Assert.AreEqual((1300, (int?)null, 10), ToTuple(result[5]), "RWD car with a different rotation has snow clamped to 10.");
+    }
+
+    [TestMethod]
+    public async Task CalculateFfbSenses_NormalizedSensitivities_ClampsToSupportedBounds()
+    {
+        IReadOnlyList<CarInfo> cars = await TestCars.CreateAsync(
+            (1, 900, 1000, Drivetrain.Rwd),
+            (2, 900, 1000, Drivetrain.Rwd));
+        var template = new CalculationCar(
+            900,
+            1000,
+            new CarFfbSens { Gravel = 9, Tarmac = 10, Snow = 5001 },
+            Drivetrain.Rwd);
+
+        IReadOnlyDictionary<int, CarFfbSens> result = CalculationUtility.CalculateFfbSenses(
+            cars, 0M, NeutralFactors, template, template);
+
+        Assert.AreEqual((10, (int?)10, 5000), ToTuple(result[1]));
+        Assert.AreEqual(ToTuple(result[1]), ToTuple(result[2]));
     }
 
     [TestMethod]
@@ -126,7 +145,7 @@ public sealed class CalculationUtilityTests
         // Assert
         Assert.HasCount(3, result);
         Assert.AreEqual(((int?)null, 1600, 850), ToTuple(result[1]), "Average the drivetrain-neutral sensitivities, not the raw values.");
-        Assert.AreEqual(((int?)null, 400, 212), ToTuple(result[2]), "Apply target drivetrain scaling and round half to even.");
+        Assert.AreEqual(((int?)null, 400, 213), ToTuple(result[2]), "Apply target drivetrain scaling and round the normalization midpoint away from zero.");
         Assert.AreEqual(((int?)null, 3200, 1700), ToTuple(result[3]));
         foreach (CarInfo car in cars)
         {

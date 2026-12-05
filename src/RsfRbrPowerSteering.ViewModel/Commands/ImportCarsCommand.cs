@@ -16,7 +16,7 @@ internal class ImportCarsCommand(
     {
         FileInfo? file = _messageService.ChooseExistingFile(
             new DirectoryInfo("."),
-            ViewModelTexts.ImportCarsSaveFileDialogTitle,
+            ViewModelTexts.ImportCarsOpenFileDialogTitle,
             ViewModelTexts.CarsFileDialogFilter,
             ".json");
 

@@ -7,7 +7,11 @@ internal class ToggleDescriptionVisibilityCommand(MainViewModel mainViewModel)
 {
     private readonly MainViewModel _mainViewModel = mainViewModel;
 
-    public event EventHandler? CanExecuteChanged;
+    public event EventHandler? CanExecuteChanged
+    {
+        add { }
+        remove { }
+    }
 
     public bool CanExecute(object? parameter)
         => true;

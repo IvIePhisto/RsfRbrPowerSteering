@@ -24,7 +24,7 @@ public sealed class MainViewModelSettingsTests
         await viewModel.LoadSettingsAsync();
 
         // Assert
-        Assert.AreEqual(0, viewModel.PrimaryTemplate.WeightKg);
+        Assert.AreEqual(1, viewModel.PrimaryTemplate.WeightKg);
         Assert.IsTrue(viewModel.PrimaryTemplate.IsDrivetrainFwd);
         Assert.AreEqual(1234, viewModel.SecondaryTemplate.WeightKg);
         Assert.IsTrue(viewModel.SecondaryTemplate.IsDrivetrainRwd);

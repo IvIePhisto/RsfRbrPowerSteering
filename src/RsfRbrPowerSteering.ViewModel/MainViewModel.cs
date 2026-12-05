@@ -12,18 +12,21 @@ namespace RsfRbrPowerSteering.ViewModel;
 public class MainViewModel : NotifyPropertyChangedBase
 {
     private readonly PersonalData _personalData = new PersonalData();
+    private readonly IMessageService _messageService;
     IReadOnlyDictionary<int, CarInfo>? _carInfos;
     private int _lockToLockRotationMinimum = 0;
     private int _lockToLockRotationMaximum = 0;
     private bool _isExclusiveCommandRunning;
     private bool _isInformationVisible = true;
     private bool _isReCalcuationEnabled = false;
+    private bool _hasKnownPersonalCars;
     private CarViewModel? _targetCar;
 
     public MainViewModel(
         ICommandManager commandManager,
         IMessageService messageService)
     {
+        _messageService = messageService;
         Commands = new ViewModelCommands(
             commandManager,
             messageService,
@@ -46,8 +49,8 @@ public class MainViewModel : NotifyPropertyChangedBase
     public event Action? LockToLockRotationsChanged;
 
     public string WindowTitle { get; }
-    public int FfbSensMinimum { get; } = 10;
-    public int FfbSensMaximum { get; } = 5000;
+    public int FfbSensMinimum { get; } = CarFfbSens.MinimumSensitivity;
+    public int FfbSensMaximum { get; } = CarFfbSens.MaximumSensitivity;
     public string FfbSensRangeMessage { get; }
     public ViewModelCommands Commands { get; }
 
@@ -57,6 +60,11 @@ public class MainViewModel : NotifyPropertyChangedBase
 
         set
         {
+            if (_isInformationVisible == value)
+            {
+                return;
+            }
+
             _isInformationVisible = value;
             NotifyPropertyChanged();
             NotifyPropertyChanged(nameof(IsDescriptionHidden));
@@ -177,29 +185,40 @@ public class MainViewModel : NotifyPropertyChangedBase
 
     public ObservableCollection<CarViewModel> Cars { get; } = new ObservableCollection<CarViewModel>();
     public ObservableCollection<LockToLockRotationViewModel> LockToLockRotations { get; } = new ObservableCollection<LockToLockRotationViewModel>();
+    internal bool AreCarsLoaded => _isReCalcuationEnabled && _hasKnownPersonalCars;
     public AdjustmentsViewModel Adjustments { get; }
     public CarTemplateViewModel PrimaryTemplate { get; }
     public CarTemplateViewModel SecondaryTemplate { get; }
 
-    internal void ToggleDescriptionVisibility()
-        => IsDescriptionVisible = !IsDescriptionVisible;
-
     internal async Task LoadCarsAsync(bool reCalculate = true)
     {
+        bool wasReCalculationEnabled = _isReCalcuationEnabled;
         _isReCalcuationEnabled = false;
-        _carInfos = await CarInfo.ReadCarsAsync();
+        IReadOnlyDictionary<int, CarInfo> carInfos = await CarInfo.ReadCarsAsync();
+        _carInfos = carInfos;
         _personalData.ReadFile();
+        (int CarId, PersonalCarFfbSens FfbSens, int? PersonalRotation)[] personalCars =
+            _personalData.GetCars().ToArray();
+        var knownPersonalCars = personalCars
+            .Where(personalCar => carInfos.ContainsKey(personalCar.CarId))
+            .ToArray();
+
+        if (knownPersonalCars.Length == 0)
+        {
+            _messageService.ShowErrorMessage(ViewModelTexts.NoPersonalCarsKnownToRsfError);
+            _isReCalcuationEnabled = wasReCalculationEnabled;
+            _hasKnownPersonalCars = false;
+            return;
+        }
+
+        _hasKnownPersonalCars = true;
         var carViewModels = Cars.ToDictionary(car => car.Id);
         var carIds = new HashSet<int>();
         var lockToLockRotations = new HashSet<int>();
 
-        foreach ((int carId, PersonalCarFfbSens ffbSens, int? personalLockToLockRotation) in _personalData.GetCars())
+        foreach ((int carId, PersonalCarFfbSens ffbSens, int? personalLockToLockRotation) in knownPersonalCars)
         {
-            if (!_carInfos.TryGetValue(carId, out CarInfo car))
-            {
-                // Unknown car.
-                continue;
-            }
+            CarInfo car = carInfos[carId];
 
             if (!carViewModels.TryGetValue(carId, out CarViewModel? carViewModel))
             {
@@ -209,12 +228,9 @@ public class MainViewModel : NotifyPropertyChangedBase
                 Cars.Add(carViewModel);
             }
 
-            if (personalLockToLockRotation.HasValue)
-            {
-                carViewModel.LockToLockRotation = personalLockToLockRotation.Value;
-            }
+            carViewModel.LockToLockRotation = personalLockToLockRotation ?? car.LockToLockRotation;
 
-            lockToLockRotations.Add(car.LockToLockRotation);
+            lockToLockRotations.Add(carViewModel.LockToLockRotation);
 
             // Set sensitivities:
             carViewModel.FfbSensPersonal.ApplyFfbSens(ffbSens);
@@ -244,8 +260,23 @@ public class MainViewModel : NotifyPropertyChangedBase
             }
         }
 
-        LockToLockRotationMinimumForComboBox = lockToLockRotations.Min();
-        LockToLockRotationMaximumForComboBox = lockToLockRotations.Max();
+        if (TargetCar != null && !_carsById.ContainsKey(TargetCar.Id))
+        {
+            TargetCar = null;
+        }
+
+        if (!_carsById.ContainsKey(PrimaryTemplate.SelectedCarId))
+        {
+            PrimaryTemplate.SelectedCarId = DefaultCar.Id;
+        }
+
+        if (!_carsById.ContainsKey(SecondaryTemplate.SelectedCarId))
+        {
+            SecondaryTemplate.SelectedCarId = DefaultCar.Id;
+        }
+
+        LockToLockRotationMinimumForComboBox = lockToLockRotations.Count == 0 ? 0 : lockToLockRotations.Min();
+        LockToLockRotationMaximumForComboBox = lockToLockRotations.Count == 0 ? 0 : lockToLockRotations.Max();
         bool wereLockToLockRotationsChanged = false;
 
         // Remove lock-to-lock rotations no longer available:
@@ -262,8 +293,6 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
 
         // Add new lock-to-lock rotations:
-        int j = 0;
-
         foreach (int lockToLockRotation in lockToLockRotations
             .Except(LockToLockRotations.Select(l => l.IntValue))
             .Order())
@@ -271,23 +300,15 @@ public class MainViewModel : NotifyPropertyChangedBase
             var newLockToLockRotation = new LockToLockRotationViewModel(lockToLockRotation);
             _lockToLockRotationsByIntValue[lockToLockRotation] = newLockToLockRotation;
 
-            // Find insert index to keep sorted:
-            if (j < LockToLockRotations.Count)
-            {
-                LockToLockRotationViewModel existingLockToLockRotation;
-
-                do
-                {
-                    existingLockToLockRotation = LockToLockRotations[j];
-                    j++;
-                }
-                while (lockToLockRotation < existingLockToLockRotation.IntValue && j < LockToLockRotations.Count);
-            }
-
-            LockToLockRotations.Insert(j, new LockToLockRotationViewModel(lockToLockRotation));
+            int insertIndex = LockToLockRotations
+                .TakeWhile(existing => existing.IntValue < lockToLockRotation)
+                .Count();
+            LockToLockRotations.Insert(insertIndex, newLockToLockRotation);
             wereLockToLockRotationsChanged = true;
-            j++;
         }
+
+        RefreshSelectedTemplateRotation(PrimaryTemplate);
+        RefreshSelectedTemplateRotation(SecondaryTemplate);
 
         if (wereLockToLockRotationsChanged)
         {
@@ -300,6 +321,18 @@ public class MainViewModel : NotifyPropertyChangedBase
         {
             ReCalculate();
         }
+
+        void RefreshSelectedTemplateRotation(CarTemplateViewModel template)
+        {
+            if (template.SelectedCarId != DefaultCar.Id
+                && _carsById.TryGetValue(template.SelectedCarId, out CarViewModel? selectedCar)
+                && template.LockToLockRotation != selectedCar.LockToLockRotation)
+            {
+                int selectedCarId = template.SelectedCarId;
+                template.SelectedCarId = DefaultCar.Id;
+                template.SelectedCarId = selectedCarId;
+            }
+        }
     }
 
     private IReadOnlyDictionary<int, CarFfbSens> CalculateFfbSenses(IEnumerable<CarInfo> carInfos)
@@ -310,7 +343,10 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
 
         return CalculationUtility.CalculateFfbSenses(
-            carInfos,
+            carInfos.Select(car =>
+                _carsById.TryGetValue(car.Id, out CarViewModel? carViewModel)
+                    ? car.WithLockToLockRotation(carViewModel.LockToLockRotation)
+                    : car),
             Adjustments.WeightRatio / 100M,
             new DrivetrainFactors(Adjustments.Fwd / 100M, Adjustments.Rwd / 100M, Adjustments.Awd / 100M),
             PrimaryTemplate.ToCalculationCar(),
@@ -357,13 +393,40 @@ public class MainViewModel : NotifyPropertyChangedBase
             {
                 Adjustments.PrimarySurface = primarySurface;
             }
-            Adjustments.WeightRatio = settings.AdjustmentWeightRatio;
-            Adjustments.Gravel = settings.AdjustmentGravel;
-            Adjustments.Tarmac = settings.AdjustmentTarmac;
-            Adjustments.Snow = settings.AdjustmentSnow;
-            Adjustments.Fwd = settings.AdjustmentFwd;
-            Adjustments.Rwd = settings.AdjustmentRwd;
-            Adjustments.Awd = settings.AdjustmentAwd;
+            if (settings.AdjustmentWeightRatio.HasValue)
+            {
+                Adjustments.WeightRatio = settings.AdjustmentWeightRatio.Value;
+            }
+
+            if (settings.AdjustmentGravel.HasValue)
+            {
+                Adjustments.Gravel = settings.AdjustmentGravel.Value;
+            }
+
+            if (settings.AdjustmentTarmac.HasValue)
+            {
+                Adjustments.Tarmac = settings.AdjustmentTarmac.Value;
+            }
+
+            if (settings.AdjustmentSnow.HasValue)
+            {
+                Adjustments.Snow = settings.AdjustmentSnow.Value;
+            }
+
+            if (settings.AdjustmentFwd.HasValue)
+            {
+                Adjustments.Fwd = settings.AdjustmentFwd.Value;
+            }
+
+            if (settings.AdjustmentRwd.HasValue)
+            {
+                Adjustments.Rwd = settings.AdjustmentRwd.Value;
+            }
+
+            if (settings.AdjustmentAwd.HasValue)
+            {
+                Adjustments.Awd = settings.AdjustmentAwd.Value;
+            }
             if (settings.PrimaryCar != null)
             {
                 PrimaryTemplate.ApplySettings(settings.PrimaryCar);
@@ -375,6 +438,10 @@ public class MainViewModel : NotifyPropertyChangedBase
             }
             _isReCalcuationEnabled = true;
             ReCalculate();
+        }
+        else
+        {
+            ResetToDefaults();
         }
     }
 
@@ -413,10 +480,25 @@ public class MainViewModel : NotifyPropertyChangedBase
     {
         int primaryCarId = PrimaryTemplate.SelectedCarId;
         int secondaryCarId = SecondaryTemplate.SelectedCarId;
-        _carInfos = await CarInfo.ReadCarsAsync();
-        IEnumerable<CarInfo> carInfos = TargetCar == null
-            ? _carInfos.Values
-            : [_carInfos[TargetCar.Id]];
+        IReadOnlyDictionary<int, CarInfo> carInfosFromRsf = await CarInfo.ReadCarsAsync();
+        _carInfos = carInfosFromRsf;
+        IEnumerable<CarInfo> carInfos;
+
+        if (TargetCar != null)
+        {
+            if (!carInfosFromRsf.TryGetValue(TargetCar.Id, out CarInfo targetCar))
+            {
+                TargetCar = null;
+                _messageService.ShowErrorMessage(ViewModelTexts.TargetCarMissingFromRsfError);
+                return;
+            }
+
+            carInfos = [targetCar];
+        }
+        else
+        {
+            carInfos = carInfosFromRsf.Values;
+        }
         IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(carInfos);
         _personalData.ReadFile();
         _personalData.ApplyFfbSens(ffbSenses.Select(kvp => (kvp.Key, kvp.Value.ToPersonal())));

@@ -6,9 +6,11 @@ public sealed class CarFfbSensTests
     [TestMethod]
     [DataRow(null, 3139, 1001, 0.8, null, 2511, 801, DisplayName = "Rounds down and up, keeps null gravel")]
     [DataRow(2715, null, null, 0.8, 2172, null, null, DisplayName = "Scales gravel, keeps null tarmac and snow")]
-    [DataRow(1, 3, 2, 0.5, 1, 2, 1, DisplayName = "Midpoint rounds to even, exact one is kept")]
-    [DataRow(1, 0, -5, 0.4, 1, 1, 1, DisplayName = "Zero and negative results are raised to one")]
-    public void Normalize_WithFactor_ReturnsScaledRoundedSensitivitiesOfAtLeastOne(
+    [DataRow(1, 3, 2, 0.5, 10, 10, 10, DisplayName = "Midpoints round away from zero then clamp to the minimum")]
+    [DataRow(1, 0, -5, 0.4, 10, 10, 10, DisplayName = "Values below the supported range clamp to the minimum")]
+    [DataRow(21, 23, 10000, 0.5, 11, 12, 5000, DisplayName = "Midpoints round away and high values clamp to the maximum")]
+    [DataRow(10, 5000, null, 1, 10, 5000, null, DisplayName = "Inclusive bounds and null values are preserved")]
+    public void Normalize_WithFactor_ReturnsScaledSensitivitiesClampedToSupportedRange(
         int? gravel,
         int? tarmac,
         int? snow,

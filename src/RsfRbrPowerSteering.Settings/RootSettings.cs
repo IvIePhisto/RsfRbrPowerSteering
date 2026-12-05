@@ -43,13 +43,13 @@ public class RootSettings
     public CarSettings? PrimaryCar { get; set; }
     public CarSettings? SecondaryCar { get; set; }
     public string PrimarySurface { get; set; } = string.Empty;
-    public int AdjustmentWeightRatio { get; set; }
-    public int AdjustmentFwd { get; set; }
-    public int AdjustmentRwd { get; set; }
-    public int AdjustmentAwd { get; set; }
-    public int AdjustmentGravel { get; set; }
-    public int AdjustmentTarmac { get; set; }
-    public int AdjustmentSnow { get; set; }
+    public int? AdjustmentWeightRatio { get; set; }
+    public int? AdjustmentFwd { get; set; }
+    public int? AdjustmentRwd { get; set; }
+    public int? AdjustmentAwd { get; set; }
+    public int? AdjustmentGravel { get; set; }
+    public int? AdjustmentTarmac { get; set; }
+    public int? AdjustmentSnow { get; set; }
 
     public async Task SaveAsync()
     {

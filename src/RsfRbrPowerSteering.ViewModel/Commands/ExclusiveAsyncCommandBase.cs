@@ -17,9 +17,14 @@ internal abstract class ExclusiveAsyncCommandBase(
     public override async Task ExecuteAsync(object? parameter)
     {
         MainViewModel.IsExclusiveCommandRunning = true;
-        await ExecuteExclusiveAsync(parameter);
-        MainViewModel.IsExclusiveCommandRunning = false;
-
-        RaiseCanExecuteChanged();
+        try
+        {
+            await ExecuteExclusiveAsync(parameter);
+        }
+        finally
+        {
+            MainViewModel.IsExclusiveCommandRunning = false;
+            RaiseCanExecuteChanged();
+        }
     }
 }

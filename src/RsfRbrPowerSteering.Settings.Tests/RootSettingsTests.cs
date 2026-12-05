@@ -114,13 +114,13 @@ public sealed class RootSettingsTests
             settings.SecondaryCar);
         Assert.AreEqual(string.Empty, settings.PrimarySurface);
         Assert.IsFalse(settings.IsDescriptionVisible);
-        Assert.AreEqual(0, settings.AdjustmentWeightRatio);
-        Assert.AreEqual(0, settings.AdjustmentFwd);
-        Assert.AreEqual(0, settings.AdjustmentRwd);
-        Assert.AreEqual(0, settings.AdjustmentAwd);
-        Assert.AreEqual(0, settings.AdjustmentGravel);
-        Assert.AreEqual(0, settings.AdjustmentTarmac);
-        Assert.AreEqual(0, settings.AdjustmentSnow);
+        Assert.IsNull(settings.AdjustmentWeightRatio);
+        Assert.IsNull(settings.AdjustmentFwd);
+        Assert.IsNull(settings.AdjustmentRwd);
+        Assert.IsNull(settings.AdjustmentAwd);
+        Assert.IsNull(settings.AdjustmentGravel);
+        Assert.IsNull(settings.AdjustmentTarmac);
+        Assert.IsNull(settings.AdjustmentSnow);
     }
 
     [TestMethod]

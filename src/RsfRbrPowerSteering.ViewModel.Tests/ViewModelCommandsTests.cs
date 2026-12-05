@@ -1,4 +1,7 @@
 using System.Windows.Input;
+using System.ComponentModel;
+using System.Reflection;
+using RsfRbrPowerSteering.Settings;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
 
@@ -27,22 +30,28 @@ public sealed class ViewModelCommandsTests
             commands.ClearFfbSens
         ];
 
-        Assert.IsTrue(exclusiveCommands.All(command => command.CanExecute(null)));
+        Assert.IsTrue(exclusiveCommands
+            .Where(command => command != commands.ApplyScaling)
+            .All(command => command.CanExecute(null)));
+        Assert.IsFalse(commands.ApplyScaling.CanExecute(null), "Scaling requires loaded cars.");
         Assert.IsFalse(commands.SetPrimarySurfaceNull.CanExecute(null), "Requires a primary surface.");
         Assert.IsTrue(commands.ToggleDescriptionVisibility.CanExecute(null));
 
-        viewModel.Adjustments.IsPrimarySurfaceTarmac = true;
-        viewModel.PrimaryTemplate.FfbSensTarmac = null;
+        ViewModelFixture loadedFixture = ViewModelFixture.CreateLoaded();
+        MainViewModel loadedViewModel = loadedFixture.ViewModel;
+        loadedViewModel.Adjustments.IsPrimarySurfaceTarmac = true;
+        loadedViewModel.PrimaryTemplate.FfbSensTarmac = null;
 
-        Assert.IsTrue(commands.SetPrimarySurfaceNull.CanExecute(null));
-        Assert.IsFalse(commands.ApplyScaling.CanExecute(null), "Requires all primary template sensitivities.");
+        Assert.IsTrue(loadedViewModel.Commands.SetPrimarySurfaceNull.CanExecute(null));
+        Assert.IsFalse(loadedViewModel.Commands.ApplyScaling.CanExecute(null), "Requires all primary template sensitivities.");
 
-        viewModel.PrimaryTemplate.FfbSensTarmac = 300;
-        viewModel.SecondaryTemplate.FfbSensTarmac = null;
+        loadedViewModel.PrimaryTemplate.FfbSensTarmac = 300;
+        loadedViewModel.SecondaryTemplate.FfbSensTarmac = null;
 
-        Assert.IsFalse(commands.ApplyScaling.CanExecute(null), "Requires all secondary template sensitivities.");
+        Assert.IsFalse(loadedViewModel.Commands.ApplyScaling.CanExecute(null), "Requires all secondary template sensitivities.");
 
-        viewModel.SecondaryTemplate.FfbSensTarmac = 300;
+        loadedViewModel.SecondaryTemplate.FfbSensTarmac = 300;
+        Assert.IsTrue(loadedViewModel.Commands.ApplyScaling.CanExecute(null));
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(viewModel);
         viewModel.IsExclusiveCommandRunning = true;
         viewModel.IsExclusiveCommandRunning = true;
@@ -89,6 +98,42 @@ public sealed class ViewModelCommandsTests
         Assert.IsNull(adjustments.PrimarySurface);
         Assert.AreEqual(100, adjustments.Tarmac);
         Assert.IsFalse(fixture.ViewModel.Commands.SetPrimarySurfaceNull.CanExecute(null));
+        Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
+    }
+
+    [TestMethod]
+    public async Task ExclusiveCommand_Exception_ResetsRunningFlagsAndRequestsRequeryBeforeSurfacing()
+    {
+        var fixture = new ViewModelFixture();
+        ICommand command = fixture.ViewModel.Commands.Exit;
+        List<string?> commandChanges = ViewModelFixture.RecordPropertyChanges((INotifyPropertyChanged)command);
+        List<string?> viewModelChanges = ViewModelFixture.RecordPropertyChanges(fixture.ViewModel);
+        MethodInfo setIsRunning = command.GetType().GetProperty("IsRunning")!.GetSetMethod(nonPublic: true)!;
+        setIsRunning.Invoke(command, [false]);
+        Assert.IsEmpty(commandChanges);
+        setIsRunning.Invoke(command, [true]);
+        setIsRunning.Invoke(command, [true]);
+        Assert.AreSequenceEqual(["IsRunning"], commandChanges, "Setting IsRunning to the same value does not notify.");
+        setIsRunning.Invoke(command, [false]);
+        commandChanges.Clear();
+        await File.WriteAllTextAsync(RootSettings.SettingsFile.FullName, "{}");
+
+        using var lockedSettings = new FileStream(
+            RootSettings.SettingsFile.FullName,
+            FileMode.Open,
+            FileAccess.ReadWrite,
+            FileShare.None);
+
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(command);
+
+        Assert.IsInstanceOfType<SettingsException>(Assert.ContainsSingle(exceptions));
+        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
+        Assert.IsTrue(fixture.ViewModel.IsNoExclusiveCommandRunning);
+        Assert.AreSequenceEqual(["IsRunning", "IsRunning"], commandChanges);
+        Assert.AreSequenceEqual(
+            ["IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning", "IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning"],
+            viewModelChanges);
         Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
 }

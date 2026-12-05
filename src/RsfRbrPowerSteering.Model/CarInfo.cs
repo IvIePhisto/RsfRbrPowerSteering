@@ -90,4 +90,7 @@ public struct CarInfo
     public int LockToLockRotation { get; }
     public int WeightKg { get; }
     public Drivetrain Drivetrain { get; }
+
+    public CarInfo WithLockToLockRotation(int lockToLockRotation)
+        => new(Id, Name, lockToLockRotation, WeightKg, Drivetrain);
 }

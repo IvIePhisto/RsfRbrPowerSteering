@@ -153,19 +153,37 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
     public bool IsPrimarySurfaceGravel
     {
         get => IsPrimarySurface(SurfaceKind.Gravel);
-        set => SetPrimarySurface(SurfaceKind.Gravel);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Gravel);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceTarmac
     {
         get => IsPrimarySurface(SurfaceKind.Tarmac);
-        set => SetPrimarySurface(SurfaceKind.Tarmac);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Tarmac);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceSnow
     {
         get => IsPrimarySurface(SurfaceKind.Snow);
-        set => SetPrimarySurface(SurfaceKind.Snow);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Snow);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceNull

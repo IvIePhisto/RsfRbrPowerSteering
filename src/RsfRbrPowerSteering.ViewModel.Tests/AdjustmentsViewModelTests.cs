@@ -124,7 +124,14 @@ public sealed class AdjustmentsViewModelTests
         adjustments.IsPrimarySurfaceGravel = true;
         adjustments.IsPrimarySurfaceTarmac = false;
 
-        Assert.AreEqual(SurfaceKind.Tarmac, adjustments.PrimarySurface, "Setting false still selects the surface.");
+        Assert.AreEqual(SurfaceKind.Gravel, adjustments.PrimarySurface, "A false radio update must not select or uncheck a surface.");
+        Assert.IsTrue(adjustments.IsPrimarySurfaceGravel);
+        Assert.IsFalse(adjustments.IsPrimarySurfaceTarmac);
+        Assert.IsEmpty(changes);
+
+        adjustments.IsPrimarySurfaceTarmac = true;
+
+        Assert.AreEqual(SurfaceKind.Tarmac, adjustments.PrimarySurface);
         Assert.IsTrue(adjustments.IsPrimarySurfaceTarmac);
         Assert.IsFalse(adjustments.IsPrimarySurfaceGravel);
         Assert.AreEqual(100, adjustments.Tarmac);

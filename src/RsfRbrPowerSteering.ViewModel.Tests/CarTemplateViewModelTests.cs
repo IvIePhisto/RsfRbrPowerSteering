@@ -78,7 +78,7 @@ public sealed class CarTemplateViewModelTests
 
         Assert.AreEqual(1000, template.WeightKg, "Selecting the default car keeps the values.");
         Assert.AreSequenceEqual(["SelectedCarId"], changes);
-        Assert.IsNull(fixture.Car(2).FfbSensCalculated.Gravel, "Selecting cars does not recalculate.");
+        Assert.AreEqual(250, fixture.Car(2).FfbSensCalculated.Gravel, "Selecting cars recalculates.");
     }
 
     [TestMethod]
@@ -118,12 +118,46 @@ public sealed class CarTemplateViewModelTests
 
         template.LockToLockRotationForSlider = 100;
 
-        Assert.AreEqual(540, template.LockToLockRotation, "Values below the minimum are clamped.");
+        Assert.AreEqual(360, template.LockToLockRotation, "Values below the minimum are clamped to the minimum available rotation.");
 
         template.LockToLockRotationForSlider = 900;
         template.LockToLockRotation = 100;
 
-        Assert.AreEqual(540d, template.LockToLockRotationForSlider);
+        Assert.AreEqual(360d, template.LockToLockRotationForSlider);
+    }
+
+    [TestMethod]
+    [DataRow(0, 1)]
+    [DataRow(1, 1)]
+    [DataRow(9999, 9999)]
+    [DataRow(10000, 9999)]
+    public void WeightKg_Set_ClampsToFourDigitRange(int value, int expected)
+    {
+        CarTemplateViewModel template = new ViewModelFixture().ViewModel.PrimaryTemplate;
+
+        template.WeightKg = value;
+
+        Assert.AreEqual(expected, template.WeightKg);
+    }
+
+    [TestMethod]
+    public void Rotation_OffListValues_SnapToNearestAvailableAndEmptyListPreservesInput()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
+
+        template.LockToLockRotation = 650;
+        Assert.AreEqual(720, template.LockToLockRotation);
+        Assert.AreEqual(720d, template.LockToLockRotationForSlider);
+
+        template.LockToLockRotationForSlider = 650;
+        Assert.AreEqual(720, template.LockToLockRotation);
+
+        var unloadedTemplate = new ViewModelFixture().ViewModel.PrimaryTemplate;
+        unloadedTemplate.LockToLockRotation = 650;
+        Assert.AreEqual(650, unloadedTemplate.LockToLockRotation);
+        unloadedTemplate.LockToLockRotationForSlider = 650.5;
+        Assert.AreEqual(650.5, unloadedTemplate.LockToLockRotationForSlider);
     }
 
     [TestMethod]
@@ -167,7 +201,7 @@ public sealed class CarTemplateViewModelTests
         template.IsDrivetrainFwd = true;
         template.IsDrivetrainFwd = false;
 
-        Assert.IsFalse(template.IsDrivetrainFwd, "Unchecking leaves no drivetrain checked.");
+        Assert.IsTrue(template.IsDrivetrainFwd, "False radio updates do not uncheck the selected drivetrain.");
         Assert.IsFalse(template.IsDrivetrainRwd);
         Assert.IsFalse(template.IsDrivetrainAwd);
         Assert.AreEqual(Drivetrain.Fwd, template.ToCalculationCar().Drivetrain);
@@ -195,10 +229,7 @@ public sealed class CarTemplateViewModelTests
         Assert.IsEmpty(template.GetErrors(null).Cast<string>());
         Assert.IsEmpty(template.GetErrors("Unknown").Cast<string>());
         Assert.AreSequenceEqual(["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensesHaveValue"], changes);
-        Assert.AreSequenceEqual(
-            ["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensGravel", "FfbSensTarmac", "FfbSensSnow"],
-            errorChanges,
-            "Clearing raises ErrorsChanged even for properties without an error.");
+        Assert.AreSequenceEqual(["FfbSensSnow"], errorChanges, "Only the missing primary value creates an error.");
 
         errorChanges.Clear();
         template.FfbSensGravel = 10;
@@ -208,7 +239,7 @@ public sealed class CarTemplateViewModelTests
 
         template.FfbSensSnow = 300;
 
-        Assert.AreSequenceEqual(["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow"], errorChanges);
+        Assert.AreSequenceEqual(["FfbSensSnow"], errorChanges);
         Assert.IsFalse(template.HasErrors);
         Assert.IsTrue(template.FfbSensesHaveValue);
         Assert.AreEqual(new CarFfbSens { Gravel = 10, Tarmac = 5000, Snow = 300 }, template.ToCalculationCar().FfbSens);
@@ -228,7 +259,7 @@ public sealed class CarTemplateViewModelTests
         template.FfbSensSnow = 999;
 
         Assert.AreEqual(25, template.FfbSensGravel);
-        Assert.AreEqual(12, template.FfbSensTarmac, "25 * 50% = 12.5 is rounded to even.");
+        Assert.AreEqual(13, template.FfbSensTarmac, "25 * 50% = 12.5 is rounded away from zero.");
         Assert.AreEqual(25, template.FfbSensSnow);
         Assert.AreEqual(150, viewModel.SecondaryTemplate.FfbSensTarmac, "Adjustment changes copy into the secondary template: 300 * 50%.");
         Assert.AreSequenceEqual(["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow"], changes, "Non-primary surfaces ignore direct edits.");
@@ -290,16 +321,28 @@ public sealed class CarTemplateViewModelTests
     }
 
     [TestMethod]
-    public void Setters_ValuesUnknownToViewModel_Throw()
+    public void SelectedCarId_UnknownValue_FallsBackToDefaultWithoutChangingTemplateValues()
     {
         ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
+        template.SelectedCarId = 1;
+        int weightKg = template.WeightKg;
+        int rotation = template.LockToLockRotation;
+        CarFfbSens sensitivities = template.ToCalculationCar().FfbSens;
 
-        Assert.ThrowsExactly<KeyNotFoundException>(() => template.SelectedCarId = 99);
-        Assert.AreEqual(99, template.SelectedCarId, "The unknown id is kept although applying it failed.");
-        Assert.ThrowsExactly<KeyNotFoundException>(() => template.SelectedCarId = 6, "Car 6 overrides its rotation with 360, which is not a known rotation.");
-        Assert.ThrowsExactly<InvalidOperationException>(() => template.LockToLockRotationForSlider = 600.5);
-        Assert.ThrowsExactly<InvalidOperationException>(() => template.LockToLockRotation = 600);
-        Assert.ThrowsExactly<InvalidOperationException>(() => fixture.ViewModel.SecondaryTemplate.ApplySettings(new CarSettings { LockToLockRotation = 650 }));
+        template.SelectedCarId = 99;
+
+        Assert.AreEqual(0, template.SelectedCarId);
+        Assert.AreEqual(weightKg, template.WeightKg);
+        Assert.AreEqual(rotation, template.LockToLockRotation);
+        Assert.AreEqual(sensitivities, template.ToCalculationCar().FfbSens);
+
+        template.SelectedCarId = 6;
+
+        Assert.AreEqual(360, template.LockToLockRotation, "A personal rotation override is present in the rotation list.");
+        Assert.AreEqual(6, template.SelectedCarId, "The car remains selectable when its override is not the cached rotation.");
+
+        fixture.ViewModel.SecondaryTemplate.ApplySettings(new CarSettings { LockToLockRotation = 650 });
+        Assert.AreEqual(720, fixture.ViewModel.SecondaryTemplate.LockToLockRotation, "A saved off-list rotation snaps to the nearest available value.");
     }
 }
