@@ -358,8 +358,15 @@ public class MainViewModel : NotifyPropertyChangedBase
             Adjustments.Fwd = settings.AdjustmentFwd;
             Adjustments.Rwd = settings.AdjustmentRwd;
             Adjustments.Awd = settings.AdjustmentAwd;
-            PrimaryTemplate.ApplySettings(settings.PrimaryCar);
-            SecondaryTemplate.ApplySettings(settings.SecondaryCar);
+            if (settings.PrimaryCar != null)
+            {
+                PrimaryTemplate.ApplySettings(settings.PrimaryCar);
+            }
+
+            if (settings.SecondaryCar != null)
+            {
+                SecondaryTemplate.ApplySettings(settings.SecondaryCar);
+            }
             _isReCalcuationEnabled = true;
             ReCalculate();
         }

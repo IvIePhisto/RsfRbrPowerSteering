@@ -229,7 +229,7 @@ public sealed class RootSettingsTests
 
     private static string SettingsFilePath => Path.Combine(TestWorkingDirectory.Path, SettingsFileName);
 
-    private static void AssertCarSettings(CarSettings expected, CarSettings actual)
+    private static void AssertCarSettings(CarSettings expected, CarSettings? actual)
     {
         Assert.IsNotNull(actual);
         Assert.AreEqual(expected.SelectedCarId, actual.SelectedCarId);
