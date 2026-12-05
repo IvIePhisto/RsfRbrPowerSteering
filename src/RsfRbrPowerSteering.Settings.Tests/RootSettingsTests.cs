@@ -36,6 +36,24 @@ public sealed class RootSettingsTests
     }
 
     [TestMethod]
+    public async Task LoadAsync_FileCreatedAndDeletedAfterPreviousLoads_RefreshesFileState()
+    {
+        // Arrange
+        Assert.IsNull(await RootSettings.LoadAsync(), "A missing settings file should load as null.");
+        await File.WriteAllTextAsync(SettingsFilePath, """{ "TargetCarId": 7 }""");
+
+        // Act
+        RootSettings? createdSettings = await RootSettings.LoadAsync();
+        File.Delete(SettingsFilePath);
+        RootSettings? deletedSettings = await RootSettings.LoadAsync();
+
+        // Assert
+        Assert.IsNotNull(createdSettings);
+        Assert.AreEqual(7, createdSettings.TargetCarId);
+        Assert.IsNull(deletedSettings, "A settings file deleted after a previous load should be treated as missing.");
+    }
+
+    [TestMethod]
     public async Task LoadAsync_StandardSettingsFile_ReturnsAllStoredValues()
     {
         // Arrange

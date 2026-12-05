@@ -10,6 +10,8 @@ public class RootSettings
     {
         try
         {
+            SettingsFile.Refresh();
+
             if (SettingsFile.Exists)
             {
                 await using Stream stream = SettingsFile.OpenRead();
