@@ -22,6 +22,8 @@ Start the executable; the working directory has to be your RSF RBR directory.
 
 For sharing the same executable between different installations you can create one shortcut to the utility per installation, setting the working directory to each installation directory respectively.
 
+When both template cars have the same weight, weight scaling is ignored and only lock-to-lock rotation is used, regardless of the selected weight ratio. Equal template rotations give a constant rotation contribution equal to the mean of their drivetrain-adjusted FFB sensitivities. If both weight and rotation match, neither dimension scales the result; target drivetrain scaling still applies.
+
 ## Contribution
 
 Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered.

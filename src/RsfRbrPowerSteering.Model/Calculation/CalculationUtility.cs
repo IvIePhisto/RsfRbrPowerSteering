@@ -18,9 +18,11 @@ public static class CalculationUtility
                 ffbSensB /= drivetrainFactorB;
 
                 Factor = valueA == valueB
-                    ? 1M
+                    ? 0M
                     : (ffbSensA - ffbSensB) / (valueA - valueB);
-                Offset = ffbSensA - valueA * Factor;
+                Offset = valueA == valueB
+                    ? (ffbSensA + ffbSensB) / 2M
+                    : ffbSensA - valueA * Factor;
             }
 
             public decimal? Factor { get; }
@@ -140,6 +142,7 @@ public static class CalculationUtility
             carA,
             carB,
             drivetrainFactors);
+        decimal effectiveWeightRatio = carA.WeightKg == carB.WeightKg ? 0M : weightRatio;
 
         return cars
             .GroupBy(c => (c.Drivetrain, c.LockToLockRotation, c.WeightKg))
@@ -147,7 +150,7 @@ public static class CalculationUtility
             {
                 decimal drivetrainFactor = drivetrainFactors[g.Key.Drivetrain];
                 CarFfbSens ffbSens = ffbSensCalcParams
-                    .Calculate(g.Key.LockToLockRotation, g.Key.WeightKg, weightRatio)
+                    .Calculate(g.Key.LockToLockRotation, g.Key.WeightKg, effectiveWeightRatio)
                     .Normalize(drivetrainFactor);
 
                 return g.Select(c => (c.Id, FfbSens: ffbSens));
