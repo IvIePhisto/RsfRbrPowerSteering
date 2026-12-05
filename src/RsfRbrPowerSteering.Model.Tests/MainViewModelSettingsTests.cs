@@ -63,6 +63,35 @@ public sealed class MainViewModelSettingsTests
         Assert.IsFalse(viewModel.PrimaryTemplate.IsDrivetrainAwd);
     }
 
+    [TestMethod]
+    public async Task LoadSettingsAsync_SurfaceNameIsCaseInsensitiveAndInvalidValuesAreIgnored()
+    {
+        // Arrange
+        var viewModel = new MainViewModel(new CommandManager(), new UnusedMessageService());
+        viewModel.Adjustments.PrimarySurface = SurfaceKind.Gravel;
+        string settingsPath = RootSettings.SettingsFile.FullName;
+
+        // Act
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "tarmac" }""");
+        await viewModel.LoadSettingsAsync();
+
+        // Assert
+        Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
+
+        // Arrange, act, and assert
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "unknown" }""");
+        await viewModel.LoadSettingsAsync();
+        Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
+
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "99" }""");
+        await viewModel.LoadSettingsAsync();
+        Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
+
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "" }""");
+        await viewModel.LoadSettingsAsync();
+        Assert.IsNull(viewModel.Adjustments.PrimarySurface, "An empty value continues to clear the surface selection.");
+    }
+
     private sealed class CommandManager : ICommandManager
     {
         public event EventHandler RequerySuggested

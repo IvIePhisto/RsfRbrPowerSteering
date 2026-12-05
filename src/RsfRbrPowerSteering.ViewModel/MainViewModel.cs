@@ -348,9 +348,15 @@ public class MainViewModel : NotifyPropertyChangedBase
                     : null
                 : null;
             IsDescriptionVisible = settings.IsDescriptionVisible;
-            Adjustments.PrimarySurface = string.IsNullOrEmpty(settings.PrimarySurface)
-                ? null
-                : Enum.Parse<SurfaceKind>(settings.PrimarySurface);
+            if (string.IsNullOrEmpty(settings.PrimarySurface))
+            {
+                Adjustments.PrimarySurface = null;
+            }
+            else if (Enum.TryParse(settings.PrimarySurface, ignoreCase: true, out SurfaceKind primarySurface)
+                && Enum.IsDefined(primarySurface))
+            {
+                Adjustments.PrimarySurface = primarySurface;
+            }
             Adjustments.WeightRatio = settings.AdjustmentWeightRatio;
             Adjustments.Gravel = settings.AdjustmentGravel;
             Adjustments.Tarmac = settings.AdjustmentTarmac;
