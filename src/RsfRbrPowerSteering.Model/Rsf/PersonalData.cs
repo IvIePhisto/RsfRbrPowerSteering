@@ -46,7 +46,8 @@ public class PersonalData
         foreach (SectionData sectionData in Sections)
         {
             if (sectionData.SectionName.StartsWith("car")
-                && int.TryParse(sectionData.SectionName[3..], out int carId))
+                && int.TryParse(sectionData.SectionName[3..], out int carId)
+                && (sectionData.SectionName.Length == 4 || sectionData.SectionName[3] != '0'))
             {
                 KeyDataCollection section = _personalIniData[$"car{carId}"];
                 PersonalCarFfbSens carFfbSens;

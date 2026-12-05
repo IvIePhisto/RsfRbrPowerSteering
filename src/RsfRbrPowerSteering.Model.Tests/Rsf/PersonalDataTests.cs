@@ -76,6 +76,20 @@ public sealed class PersonalDataTests
     public void GetCars_AfterReadFile_ReturnsParsedCarSectionsOnly()
     {
         // Arrange
+        File.AppendAllText(IniPath, """
+            [car010]
+            forcefeedbacksensitivitygravel=invalid
+
+            [car020]
+            forcefeedbacksensitivitygravel=invalid
+
+            [car00]
+            forcefeedbacksensitivitygravel=invalid
+
+            [car0]
+            forcefeedbacksensitivitygravel=123
+
+            """);
         var personalData = new PersonalData();
 
         // Act
@@ -84,7 +98,15 @@ public sealed class PersonalDataTests
 
         // Assert
         Assert.IsTrue(personalData.WasLoaded);
-        CollectionAssert.AreEqual(PersonalIniCars, cars, "Stage and non-numeric 'car' sections are skipped; empty or missing values are null.");
+        (int CarId, PersonalCarFfbSens FfbSens, int? LockToLockRotation)[] expected =
+        [
+            .. PersonalIniCars,
+            (0, new PersonalCarFfbSens { Gravel = 123 }, null)
+        ];
+        CollectionAssert.AreEqual(
+            expected,
+            cars,
+            "Stage, non-numeric and zero-padded car sections are skipped; ordinary car IDs, including zero, remain readable.");
     }
 
     [TestMethod]
