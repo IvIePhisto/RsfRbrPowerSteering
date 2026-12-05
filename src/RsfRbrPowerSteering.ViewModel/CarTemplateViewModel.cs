@@ -516,7 +516,8 @@ public class CarTemplateViewModel : NotifyDataErrorBase
                 break;
 
             default:
-                throw new InvalidCastException($"Unexpected {typeof(Drivetrain)} value: {settings.Drivetrain}");
+                IsDrivetrainFwd = true;
+                break;
         }
 
         WeightKg = settings.WeightKg;

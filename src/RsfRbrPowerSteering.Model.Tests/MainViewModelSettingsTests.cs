@@ -44,6 +44,25 @@ public sealed class MainViewModelSettingsTests
         Assert.IsTrue(viewModel.SecondaryTemplate.IsDrivetrainRwd);
     }
 
+    [TestMethod]
+    public async Task LoadSettingsAsync_UndefinedDrivetrain_UsesForwardAndAppliesOtherValues()
+    {
+        // Arrange
+        var viewModel = new MainViewModel(new CommandManager(), new UnusedMessageService());
+        await File.WriteAllTextAsync(
+            RootSettings.SettingsFile.FullName,
+            """{ "PrimaryCar": { "WeightKg": 2345, "Drivetrain": 5 } }""");
+
+        // Act
+        await viewModel.LoadSettingsAsync();
+
+        // Assert
+        Assert.AreEqual(2345, viewModel.PrimaryTemplate.WeightKg);
+        Assert.IsTrue(viewModel.PrimaryTemplate.IsDrivetrainFwd);
+        Assert.IsFalse(viewModel.PrimaryTemplate.IsDrivetrainRwd);
+        Assert.IsFalse(viewModel.PrimaryTemplate.IsDrivetrainAwd);
+    }
+
     private sealed class CommandManager : ICommandManager
     {
         public event EventHandler RequerySuggested
