@@ -390,7 +390,9 @@ public class MainViewModel : NotifyPropertyChangedBase
 
     internal async Task ImportCarsAsync(FileInfo importFile)
     {
+        _personalData.ReadFile();
         await _personalData.ImportCarsAsync(importFile);
+        _personalData.WriteFile();
         await LoadCarsAsync();
     }
 

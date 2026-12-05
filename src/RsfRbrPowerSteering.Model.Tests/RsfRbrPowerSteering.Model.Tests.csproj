@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RsfRbrPowerSteering.Model\RsfRbrPowerSteering.Model.csproj" />
+    <ProjectReference Include="..\RsfRbrPowerSteering.ViewModel\RsfRbrPowerSteering.ViewModel.csproj" />
   </ItemGroup>
 
   <ItemGroup>
