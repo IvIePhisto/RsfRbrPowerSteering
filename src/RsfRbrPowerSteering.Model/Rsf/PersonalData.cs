@@ -122,7 +122,7 @@ public class PersonalData
 
         try
         {
-            await using Stream stream = file.OpenWrite();
+            await using Stream stream = file.Create();
             await JsonSerializer.SerializeAsync(stream, carIdToFfbSens);
         }
         catch (Exception e)

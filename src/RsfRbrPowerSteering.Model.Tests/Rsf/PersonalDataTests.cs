@@ -141,12 +141,18 @@ public sealed class PersonalDataTests
     }
 
     [TestMethod]
-    public async Task ExportCarsAsync_AfterReadFile_WritesSensitivitiesByCarIdAsJson()
+    [DataRow(false, DisplayName = "New file")]
+    [DataRow(true, DisplayName = "Overwrites longer existing file")]
+    public async Task ExportCarsAsync_AfterReadFile_WritesSensitivitiesByCarIdAsJson(bool existingLongerFile)
     {
         // Arrange
         var personalData = new PersonalData();
         personalData.ReadFile();
         FileInfo exportFile = WorkingFile("export.json");
+        if (existingLongerFile)
+        {
+            File.WriteAllText(exportFile.FullName, new string('x', 1000));
+        }
 
         // Act
         await personalData.ExportCarsAsync(exportFile);
