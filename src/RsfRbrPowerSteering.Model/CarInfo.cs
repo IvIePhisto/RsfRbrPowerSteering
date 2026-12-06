@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace RsfRbrPowerSteering.Model;
 
-public struct CarInfo
+public readonly struct CarInfo
 {
     private static async Task<JsonDocument> ReadJsonFileAsync(FileInfo file, CancellationToken cancellationToken)
     {
@@ -21,7 +21,7 @@ public struct CarInfo
         foreach (JsonElement car in cars.RootElement.EnumerateArray())
         {
             string idRaw = car.GetProperty("id").GetString()!;
-            var id = int.Parse(idRaw);
+            int id = int.Parse(idRaw);
             carsById[id] = car;
         }
 
@@ -30,7 +30,7 @@ public struct CarInfo
         foreach (JsonElement carData in carsData.RootElement.EnumerateArray())
         {
             string idRaw = carData.GetProperty("car_id").GetString()!;
-            var id = int.Parse(idRaw);
+            int id = int.Parse(idRaw);
 
             if (id == 0)
             {
@@ -42,13 +42,13 @@ public struct CarInfo
             string name = car.GetProperty("name").GetString()!;
 
             string lockToLockRotationRaw = carData.GetProperty("steering_wheel").GetString()!;
-            var lockToLockRotation = int.Parse(lockToLockRotationRaw);
+            int lockToLockRotation = int.Parse(lockToLockRotationRaw);
 
             string weightRaw = carData.GetProperty("weight").GetString()!;
-            var weightKg = int.Parse(weightRaw[..(weightRaw.Length - 2)]); // strip "kg" at end.
+            int weightKg = int.Parse(weightRaw[..(weightRaw.Length - 2)]); // strip "kg" at end.
 
             string drivetrainRaw = carData.GetProperty("drive_train").GetString()![..3];
-            var drivetrain = Enum.Parse<Drivetrain>(drivetrainRaw, true);
+            Drivetrain drivetrain = Enum.Parse<Drivetrain>(drivetrainRaw, true);
 
             yield return new CarInfo(
                 id,
@@ -90,4 +90,7 @@ public struct CarInfo
     public int LockToLockRotation { get; }
     public int WeightKg { get; }
     public Drivetrain Drivetrain { get; }
+
+    public CarInfo WithLockToLockRotation(int lockToLockRotation)
+        => new(Id, Name, lockToLockRotation, WeightKg, Drivetrain);
 }

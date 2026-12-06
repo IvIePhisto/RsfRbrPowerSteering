@@ -1,5 +1,5 @@
-﻿using IniParser.Model;
-using IniParser;
+﻿using IniParser;
+using IniParser.Model;
 using System.Text;
 using System.Text.Json;
 
@@ -46,7 +46,8 @@ public class PersonalData
         foreach (SectionData sectionData in Sections)
         {
             if (sectionData.SectionName.StartsWith("car")
-                && int.TryParse(sectionData.SectionName[3..], out int carId))
+                && int.TryParse(sectionData.SectionName[3..], out int carId)
+                && (sectionData.SectionName.Length == 4 || sectionData.SectionName[3] != '0'))
             {
                 KeyDataCollection section = _personalIniData[$"car{carId}"];
                 PersonalCarFfbSens carFfbSens;
@@ -108,7 +109,7 @@ public class PersonalData
 
             void SetFfbSens(string surface, int? ffbSens)
                 => section[$"forcefeedbacksensitivity{surface}"] = $"{ffbSens:d}";
-            
+
             SetFfbSens("gravel", carFfbSens.Gravel);
             SetFfbSens("tarmac", carFfbSens.Tarmac);
             SetFfbSens("snow", carFfbSens.Snow);
@@ -117,12 +118,12 @@ public class PersonalData
 
     public async Task ExportCarsAsync(FileInfo file)
     {
-        Dictionary<int, PersonalCarFfbSens> carIdToFfbSens = GetCars()
+        var carIdToFfbSens = GetCars()
             .ToDictionary(car => car.CarId, car => car.FfbSens);
 
         try
         {
-            await using Stream stream = file.OpenWrite();
+            await using Stream stream = file.Create();
             await JsonSerializer.SerializeAsync(stream, carIdToFfbSens);
         }
         catch (Exception e)

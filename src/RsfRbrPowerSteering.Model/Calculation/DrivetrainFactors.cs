@@ -1,6 +1,6 @@
 ﻿namespace RsfRbrPowerSteering.Model.Calculation;
 
-public struct DrivetrainFactors(decimal fwd, decimal rwd, decimal awd)
+public readonly struct DrivetrainFactors(decimal fwd, decimal rwd, decimal awd)
 {
     public decimal Fwd { get; } = fwd;
     public decimal Rwd { get; } = rwd;

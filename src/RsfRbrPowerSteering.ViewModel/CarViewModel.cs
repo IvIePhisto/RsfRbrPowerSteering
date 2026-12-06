@@ -5,7 +5,7 @@ namespace RsfRbrPowerSteering.ViewModel;
 public class CarViewModel : NotifyPropertyChangedBase
 {
     private int _lockToLockRotation;
-    private string _description;
+    private string _description = string.Empty;
 
     internal CarViewModel()
     {
@@ -17,9 +17,7 @@ public class CarViewModel : NotifyPropertyChangedBase
         Drivetrain = default;
     }
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     internal CarViewModel(CarInfo car)
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
     {
         Id = car.Id;
         Name = car.Name;
@@ -39,7 +37,10 @@ public class CarViewModel : NotifyPropertyChangedBase
     public FfbSensViewModel FfbSensCalculated { get; } = new FfbSensViewModel();
 
     private void UpdateDescription()
-        => Description = $"{Name} [{LockToLockRotation}° {WeightKg}kg {Drivetrain.ToString().ToUpper()}]";
+        => Description = FormatDescription(Name, LockToLockRotation, WeightKg, Drivetrain);
+
+    internal static string FormatDescription(string name, int lockToLockRotation, int weightKg, Drivetrain drivetrain)
+        => $"{name} [{lockToLockRotation}° {weightKg}kg {drivetrain.ToString().ToUpper()}]";
 
     public string Description
     {

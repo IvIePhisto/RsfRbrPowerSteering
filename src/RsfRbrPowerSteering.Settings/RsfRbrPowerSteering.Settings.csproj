@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RsfRbrPowerSteering.Model\RsfRbrPowerSteering.Model.csproj" />
+    <InternalsVisibleTo Include="RsfRbrPowerSteering.Settings.Tests" />
   </ItemGroup>
 
   <ItemGroup>

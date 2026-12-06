@@ -2,10 +2,11 @@
 
 public class AdjustmentsViewModel : NotifyPropertyChangedBase
 {
-    private const int AdjustmentDefault = 100;
+    internal const int AdjustmentDefault = 100;
+    internal const int WeightRatioDefault = 50;
     private readonly MainViewModel _mainViewModel;
 
-    private int _weightRatio = 50;
+    private int _weightRatio = WeightRatioDefault;
     private int _fwd = AdjustmentDefault;
     private int _rwd = AdjustmentDefault;
     private int _awd = AdjustmentDefault;
@@ -28,12 +29,10 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
     public int MaximumRatio { get; } = 100;
 
     public string RangeMessageDefault
-        => _validationMessageDefault
-            ?? (_validationMessageDefault = string.Format(ViewModelTexts.RangeMessageFormat, MinimumDefault, MaximumDefault));
+        => _validationMessageDefault ??= string.Format(ViewModelTexts.RangeMessageFormat, MinimumDefault, MaximumDefault);
 
     public string RangeMessageRatio
-        => _validationMessageWeight
-            ?? (_validationMessageWeight = string.Format(ViewModelTexts.RangeMessageFormat, MinimumRatio, MaximumRatio));
+        => _validationMessageWeight ??= string.Format(ViewModelTexts.RangeMessageFormat, MinimumRatio, MaximumRatio);
 
     public int WeightRatio
     {
@@ -153,19 +152,37 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
     public bool IsPrimarySurfaceGravel
     {
         get => IsPrimarySurface(SurfaceKind.Gravel);
-        set => SetPrimarySurface(SurfaceKind.Gravel);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Gravel);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceTarmac
     {
         get => IsPrimarySurface(SurfaceKind.Tarmac);
-        set => SetPrimarySurface(SurfaceKind.Tarmac);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Tarmac);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceSnow
     {
         get => IsPrimarySurface(SurfaceKind.Snow);
-        set => SetPrimarySurface(SurfaceKind.Snow);
+        set
+        {
+            if (value)
+            {
+                SetPrimarySurface(SurfaceKind.Snow);
+            }
+        }
     }
 
     public bool IsPrimarySurfaceNull
@@ -258,7 +275,6 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
         }
     }
 
-
     public int Tarmac
     {
         get => _tarmac;
@@ -299,7 +315,7 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
 
     internal void ResetToDefaults()
     {
-        WeightRatio = 50;
+        WeightRatio = WeightRatioDefault;
         SetPrimarySurface(null);
         Fwd = AdjustmentDefault;
         Rwd = AdjustmentDefault;

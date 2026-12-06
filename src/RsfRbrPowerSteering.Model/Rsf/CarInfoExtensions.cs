@@ -4,9 +4,9 @@ public static class CarInfoExtensions
 {
     public static PersonalCarFfbSens ToPersonal(this CarFfbSens ffbSens)
         => new()
-            {
-                Gravel = ffbSens.Gravel,
-                Tarmac = ffbSens.Tarmac,
-                Snow = ffbSens.Snow
-            };
+        {
+            Gravel = ffbSens.Gravel,
+            Tarmac = ffbSens.Tarmac,
+            Snow = ffbSens.Snow
+        };
 }

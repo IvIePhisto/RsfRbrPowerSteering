@@ -15,6 +15,7 @@ internal class ApplyScalingCommand(
     public override bool CanExecute(object? parameter)
     {
         return base.CanExecute(parameter)
+            && MainViewModel.AreCarsLoaded
             && MainViewModel.PrimaryTemplate.FfbSensesHaveValue
             && MainViewModel.SecondaryTemplate.FfbSensesHaveValue;
     }

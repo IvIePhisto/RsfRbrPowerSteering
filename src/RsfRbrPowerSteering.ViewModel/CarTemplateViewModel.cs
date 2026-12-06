@@ -7,7 +7,9 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class CarTemplateViewModel : NotifyDataErrorBase
 {
-    private const int FfbSensDefault = 300;
+    internal const int FfbSensDefault = 300;
+    internal const int WeightKgMinimum = 1;
+    internal const int WeightKgMaximum = 9999;
 
     private readonly MainViewModel _mainViewModel;
     private double _lockToLockRotationForSlider;
@@ -46,20 +48,25 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _selectedCarId;
         set
         {
-            if (_selectedCarId == value)
+            int selectedCarId = value == _mainViewModel.DefaultCar.Id
+                || _mainViewModel.CarsById.ContainsKey(value)
+                ? value
+                : _mainViewModel.DefaultCar.Id;
+
+            if (_selectedCarId == selectedCarId)
             {
                 return;
             }
 
-            _selectedCarId = value;
+            _selectedCarId = selectedCarId;
             NotifyPropertyChanged();
 
-            if (value == _mainViewModel.DefaultCar.Id)
+            if (selectedCarId == _mainViewModel.DefaultCar.Id)
             {
                 return;
             }
 
-            CarViewModel car = _mainViewModel.CarsById[value];
+            CarViewModel car = _mainViewModel.CarsById[selectedCarId];
             _weightKg = car.WeightKg;
             NotifyPropertyChanged(nameof(WeightKg));
 
@@ -135,6 +142,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             UpdateFfbSensesHaveValue();
             CopyFfbSensToOtherSurfaces(_mainViewModel.Adjustments.PrimarySurface);
+            _mainViewModel.ReCalculate();
         }
     }
 
@@ -144,6 +152,8 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
         set
         {
+            RangeUtility.EnsureRange(ref value, WeightKgMinimum, WeightKgMaximum);
+
             if (_weightKg == value)
             {
                 return;
@@ -161,7 +171,13 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _lockToLockRotationForSlider;
         set
         {
-            RangeUtility.EnsureRange(ref value, _mainViewModel.LockToLockRotationMinimumForSlider, _mainViewModel.LockToLockRotationMaximumForSlider);
+            if (_mainViewModel.LockToLockRotations.Count > 0)
+            {
+                RangeUtility.EnsureRange(ref value, _mainViewModel.LockToLockRotationMinimumForSlider, _mainViewModel.LockToLockRotationMaximumForSlider);
+                value = _mainViewModel.LockToLockRotations
+                    .MinBy(rotation => Math.Abs(rotation.DoubleValue - value))!
+                    .DoubleValue;
+            }
 
             if (value == _lockToLockRotationForSlider)
             {
@@ -172,12 +188,15 @@ public class CarTemplateViewModel : NotifyDataErrorBase
             NotifyPropertyChanged();
             ResetSelectedCarId();
 
-            LockToLockRotationViewModel lockToLockRotation = _mainViewModel.LockToLockRotations.Single(i => i.DoubleValue == value);
-
-            if (lockToLockRotation.IntValue != _lockToLockRotationForComboBox)
+            if (_mainViewModel.LockToLockRotationsByIntValue.Count > 0)
             {
-                _lockToLockRotationForComboBox = lockToLockRotation.IntValue;
-                NotifyPropertyChanged(nameof(LockToLockRotation));
+                LockToLockRotationViewModel lockToLockRotation = _mainViewModel.LockToLockRotations
+                    .MinBy(rotation => Math.Abs(rotation.DoubleValue - value))!;
+                if (lockToLockRotation.IntValue != _lockToLockRotationForComboBox)
+                {
+                    _lockToLockRotationForComboBox = lockToLockRotation.IntValue;
+                    NotifyPropertyChanged(nameof(LockToLockRotation));
+                }
             }
 
             _mainViewModel.ReCalculate();
@@ -189,7 +208,13 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _lockToLockRotationForComboBox;
         set
         {
-            RangeUtility.EnsureRange(ref value, _mainViewModel.LockToLockRotationMinimumForComboBox, _mainViewModel.LockToLockRotationMaximumForComboBox);
+            if (_mainViewModel.LockToLockRotations.Count > 0)
+            {
+                RangeUtility.EnsureRange(ref value, _mainViewModel.LockToLockRotationMinimumForComboBox, _mainViewModel.LockToLockRotationMaximumForComboBox);
+                value = _mainViewModel.LockToLockRotations
+                    .MinBy(rotation => Math.Abs((long)rotation.IntValue - value))!
+                    .IntValue;
+            }
 
             if (value == _lockToLockRotationForComboBox)
             {
@@ -199,14 +224,23 @@ public class CarTemplateViewModel : NotifyDataErrorBase
             _lockToLockRotationForComboBox = value;
             NotifyPropertyChanged();
             ResetSelectedCarId();
-            LockToLockRotationViewModel lockToLockRotation = _mainViewModel.LockToLockRotations.Single(i => i.IntValue == value);
-            double valueForSlider = lockToLockRotation.DoubleValue;
-
-            if (valueForSlider != _lockToLockRotationForSlider)
+            if (_mainViewModel.LockToLockRotationsByIntValue.TryGetValue(value, out LockToLockRotationViewModel? lockToLockRotation))
             {
-                _lockToLockRotationForSlider = valueForSlider;
+                double valueForSlider = lockToLockRotation.DoubleValue;
+
+                if (valueForSlider != _lockToLockRotationForSlider)
+                {
+                    _lockToLockRotationForSlider = valueForSlider;
+                    NotifyPropertyChanged(nameof(LockToLockRotationForSlider));
+                }
+            }
+            else if (_lockToLockRotationForSlider != value)
+            {
+                _lockToLockRotationForSlider = value;
                 NotifyPropertyChanged(nameof(LockToLockRotationForSlider));
             }
+
+            _mainViewModel.ReCalculate();
         }
     }
 
@@ -215,6 +249,11 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _isDrivetrainFwd;
         set
         {
+            if (!value)
+            {
+                return;
+            }
+
             if (value == _isDrivetrainFwd)
             {
                 return;
@@ -222,11 +261,6 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _isDrivetrainFwd = value;
             NotifyPropertyChanged();
-
-            if (!value)
-            {
-                return;
-            }
 
             if (_isDrivetrainRwd)
             {
@@ -242,6 +276,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _drivetrain = Drivetrain.Fwd;
             ResetSelectedCarId();
+            _mainViewModel.ReCalculate();
         }
     }
 
@@ -250,6 +285,11 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _isDrivetrainRwd;
         set
         {
+            if (!value)
+            {
+                return;
+            }
+
             if (value == _isDrivetrainRwd)
             {
                 return;
@@ -257,11 +297,6 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _isDrivetrainRwd = value;
             NotifyPropertyChanged();
-
-            if (!value)
-            {
-                return;
-            }
 
             if (_isDrivetrainFwd)
             {
@@ -277,6 +312,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _drivetrain = Drivetrain.Rwd;
             ResetSelectedCarId();
+            _mainViewModel.ReCalculate();
         }
     }
 
@@ -285,6 +321,11 @@ public class CarTemplateViewModel : NotifyDataErrorBase
         get => _isDrivetrainAwd;
         set
         {
+            if (!value)
+            {
+                return;
+            }
+
             if (value == _isDrivetrainAwd)
             {
                 return;
@@ -292,11 +333,6 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _isDrivetrainAwd = value;
             NotifyPropertyChanged();
-
-            if (!value)
-            {
-                return;
-            }
 
             if (_isDrivetrainFwd)
             {
@@ -312,12 +348,15 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
             _drivetrain = Drivetrain.Awd;
             ResetSelectedCarId();
+            _mainViewModel.ReCalculate();
         }
     }
 
     private static int? GetOtherFfbSens(int? ffbSens, int factorCurrent, int factorOther)
         => ffbSens.HasValue
-            ? Convert.ToInt32(ffbSens / (factorCurrent / 100M) * factorOther / 100M)
+            ? Convert.ToInt32(Math.Round(
+                ffbSens.Value / (factorCurrent / 100M) * factorOther / 100M,
+                MidpointRounding.AwayFromZero))
             : null;
 
     private void SetFfbSensGravel(int? value)
@@ -485,7 +524,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
     }
 
     public CalculationCar ToCalculationCar()
-        => new CalculationCar(
+        => new(
             LockToLockRotation,
             WeightKg,
             new CarFfbSens
@@ -516,7 +555,8 @@ public class CarTemplateViewModel : NotifyDataErrorBase
                 break;
 
             default:
-                throw new InvalidCastException($"Unexpected {typeof(Drivetrain)} value: {settings.Drivetrain}");
+                IsDrivetrainFwd = true;
+                break;
         }
 
         WeightKg = settings.WeightKg;
@@ -527,16 +567,16 @@ public class CarTemplateViewModel : NotifyDataErrorBase
     }
 
     internal CarSettings ToSettings()
-        => new CarSettings
-            {
-                SelectedCarId = SelectedCarId,
-                Drivetrain = _drivetrain,
-                WeightKg = WeightKg,
-                LockToLockRotation = LockToLockRotation,
-                FfbSensGravel = FfbSensGravel,
-                FfbSensTarmac = FfbSensTarmac,
-                FfbSensSnow = FfbSensSnow
-            };
+        => new()
+        {
+            SelectedCarId = SelectedCarId,
+            Drivetrain = _drivetrain,
+            WeightKg = WeightKg,
+            LockToLockRotation = LockToLockRotation,
+            FfbSensGravel = FfbSensGravel,
+            FfbSensTarmac = FfbSensTarmac,
+            FfbSensSnow = FfbSensSnow
+        };
 
     internal void ResetToDefaults(int lockToLockRotation, int weightKg)
     {

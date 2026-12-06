@@ -19,7 +19,7 @@ namespace RsfRbrPowerSteering.ViewModel {
     // class via a tool like ResGen or Visual Studio.
     // To add or remove a member, edit your .ResX file then rerun ResGen
     // with the /str option, or rebuild your VS project.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "18.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class ViewModelTexts {
@@ -126,9 +126,18 @@ namespace RsfRbrPowerSteering.ViewModel {
         /// <summary>
         ///   Looks up a localized string similar to Import cars from….
         /// </summary>
-        internal static string ImportCarsSaveFileDialogTitle {
+        internal static string ImportCarsOpenFileDialogTitle {
             get {
-                return ResourceManager.GetString("ImportCarsSaveFileDialogTitle", resourceCulture);
+                return ResourceManager.GetString("ImportCarsOpenFileDialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No cars were found in the RSF personal settings file. Make sure you have driven cars before using this application..
+        /// </summary>
+        internal static string NoPersonalCarsKnownToRsfError {
+            get {
+                return ResourceManager.GetString("NoPersonalCarsKnownToRsfError", resourceCulture);
             }
         }
         
@@ -138,6 +147,15 @@ namespace RsfRbrPowerSteering.ViewModel {
         internal static string RangeMessageFormat {
             get {
                 return ResourceManager.GetString("RangeMessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected target car is no longer available in the RSF personal settings file. Drive it in RSF RBR to make it available again..
+        /// </summary>
+        internal static string TargetCarMissingFromRsfError {
+            get {
+                return ResourceManager.GetString("TargetCarMissingFromRsfError", resourceCulture);
             }
         }
         

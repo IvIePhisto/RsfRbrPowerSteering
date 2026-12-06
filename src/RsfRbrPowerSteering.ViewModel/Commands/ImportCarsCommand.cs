@@ -10,15 +10,17 @@ internal class ImportCarsCommand(
         commandManager,
         mainViewModel)
 {
+    internal const string CarsFileExtension = ".json";
+
     private readonly IMessageService _messageService = messageService;
 
     protected override async Task ExecuteExclusiveAsync(object? parameter)
     {
         FileInfo? file = _messageService.ChooseExistingFile(
             new DirectoryInfo("."),
-            ViewModelTexts.ImportCarsSaveFileDialogTitle,
+            ViewModelTexts.ImportCarsOpenFileDialogTitle,
             ViewModelTexts.CarsFileDialogFilter,
-            ".json");
+            CarsFileExtension);
 
         if (file == null)
         {
@@ -31,5 +33,5 @@ internal class ImportCarsCommand(
         }
 
         await MainViewModel.ImportCarsAsync(file);
-    }    
+    }
 }

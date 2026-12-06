@@ -3,21 +3,21 @@ using System.Windows.Input;
 
 namespace RsfRbrPowerSteering.ViewModel.Commands;
 
-internal abstract class AsyncCommandBase : NotifyPropertyChangedBase, ICommand
+internal abstract class AsyncCommandBase(ICommandManager commandManager) : NotifyPropertyChangedBase, ICommand
 {
     private bool _isRunning;
-    private readonly ICommandManager _commandManager;
-
-    public AsyncCommandBase(ICommandManager commandManager)
-    {
-        _commandManager = commandManager;
-    }
+    private readonly ICommandManager _commandManager = commandManager;
 
     public bool IsRunning
     {
         get => _isRunning;
         protected set
         {
+            if (_isRunning == value)
+            {
+                return;
+            }
+
             _isRunning = value;
             NotifyPropertyChanged();
         }
@@ -29,8 +29,14 @@ internal abstract class AsyncCommandBase : NotifyPropertyChangedBase, ICommand
     public async void Execute(object? parameter)
     {
         IsRunning = true;
-        await ExecuteAsync(parameter);
-        IsRunning = false;
+        try
+        {
+            await ExecuteAsync(parameter);
+        }
+        finally
+        {
+            IsRunning = false;
+        }
     }
 
     public event EventHandler? CanExecuteChanged
