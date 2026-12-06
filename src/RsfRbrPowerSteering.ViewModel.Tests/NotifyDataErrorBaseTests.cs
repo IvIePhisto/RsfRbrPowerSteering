@@ -11,7 +11,7 @@ public sealed class NotifyDataErrorBaseTests
     public void SetError_NullOrEmptyError_ThrowsArgumentException(string? error)
     {
         var viewModel = new NotifyDataErrorBase();
-        MethodInfo setError = GetMethod("SetError");
+        MethodInfo setError = GetMethod(nameof(NotifyDataErrorBase.SetError));
 
         TargetInvocationException invocationException = Assert.ThrowsExactly<TargetInvocationException>(
             () => setError.Invoke(viewModel, [error, "Value"]));
@@ -24,8 +24,8 @@ public sealed class NotifyDataErrorBaseTests
     public void ClearError_RaisesErrorsChangedOnlyWhenAnErrorWasRemoved()
     {
         var viewModel = new NotifyDataErrorBase();
-        MethodInfo setError = GetMethod("SetError");
-        MethodInfo clearError = GetMethod("ClearError");
+        MethodInfo setError = GetMethod(nameof(NotifyDataErrorBase.SetError));
+        MethodInfo clearError = GetMethod(nameof(NotifyDataErrorBase.ClearError));
         var changes = new List<string?>();
         viewModel.ErrorsChanged += (_, eventArgs) => changes.Add(eventArgs.PropertyName);
 

@@ -29,16 +29,23 @@ public sealed class CarTemplateViewModelTests
         Assert.AreEqual(200, template.FfbSensTarmac);
         Assert.AreEqual(300, template.FfbSensSnow);
         Assert.AreSequenceEqual(
-            ["SelectedCarId", "WeightKg", "LockToLockRotation", "LockToLockRotationForSlider", "FfbSensGravel", "FfbSensTarmac"],
+            [
+                nameof(CarTemplateViewModel.SelectedCarId),
+                nameof(CarTemplateViewModel.WeightKg),
+                nameof(CarTemplateViewModel.LockToLockRotation),
+                nameof(CarTemplateViewModel.LockToLockRotationForSlider),
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac)
+            ],
             changes,
-            "Snow keeps the template default 300, so it is not notified.");
+            "Car 1's snow value equals the template default, so it is not notified.");
 
         changes.Clear();
         template.SelectedCarId = 1;
         template.SelectedCarId = 5;
 
         Assert.AreEqual(1100, template.WeightKg);
-        Assert.AreSequenceEqual(["SelectedCarId", "WeightKg"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.SelectedCarId), nameof(CarTemplateViewModel.WeightKg)], changes);
 
         changes.Clear();
         template.SelectedCarId = 2;
@@ -50,7 +57,18 @@ public sealed class CarTemplateViewModelTests
         Assert.IsFalse(template.FfbSensesHaveValue);
         Assert.IsTrue(template.HasErrors);
         Assert.AreSequenceEqual(
-            ["SelectedCarId", "WeightKg", "LockToLockRotation", "LockToLockRotationForSlider", "IsDrivetrainFwd", "IsDrivetrainRwd", "FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensesHaveValue"],
+            [
+                nameof(CarTemplateViewModel.SelectedCarId),
+                nameof(CarTemplateViewModel.WeightKg),
+                nameof(CarTemplateViewModel.LockToLockRotation),
+                nameof(CarTemplateViewModel.LockToLockRotationForSlider),
+                nameof(CarTemplateViewModel.IsDrivetrainFwd),
+                nameof(CarTemplateViewModel.IsDrivetrainRwd),
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac),
+                nameof(CarTemplateViewModel.FfbSensSnow),
+                nameof(CarTemplateViewModel.FfbSensesHaveValue)
+            ],
             changes);
 
         changes.Clear();
@@ -61,7 +79,18 @@ public sealed class CarTemplateViewModelTests
         Assert.IsTrue(template.IsDrivetrainAwd);
         Assert.IsFalse(template.HasErrors);
         Assert.AreSequenceEqual(
-            ["SelectedCarId", "WeightKg", "LockToLockRotation", "LockToLockRotationForSlider", "IsDrivetrainRwd", "IsDrivetrainAwd", "FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensesHaveValue"],
+            [
+                nameof(CarTemplateViewModel.SelectedCarId),
+                nameof(CarTemplateViewModel.WeightKg),
+                nameof(CarTemplateViewModel.LockToLockRotation),
+                nameof(CarTemplateViewModel.LockToLockRotationForSlider),
+                nameof(CarTemplateViewModel.IsDrivetrainRwd),
+                nameof(CarTemplateViewModel.IsDrivetrainAwd),
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac),
+                nameof(CarTemplateViewModel.FfbSensSnow),
+                nameof(CarTemplateViewModel.FfbSensesHaveValue)
+            ],
             changes);
 
         changes.Clear();
@@ -70,14 +99,24 @@ public sealed class CarTemplateViewModelTests
         Assert.IsTrue(template.IsDrivetrainFwd);
         Assert.IsFalse(template.IsDrivetrainAwd);
         Assert.AreSequenceEqual(
-            ["SelectedCarId", "WeightKg", "LockToLockRotation", "LockToLockRotationForSlider", "IsDrivetrainFwd", "IsDrivetrainAwd", "FfbSensGravel", "FfbSensTarmac", "FfbSensSnow"],
+            [
+                nameof(CarTemplateViewModel.SelectedCarId),
+                nameof(CarTemplateViewModel.WeightKg),
+                nameof(CarTemplateViewModel.LockToLockRotation),
+                nameof(CarTemplateViewModel.LockToLockRotationForSlider),
+                nameof(CarTemplateViewModel.IsDrivetrainFwd),
+                nameof(CarTemplateViewModel.IsDrivetrainAwd),
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac),
+                nameof(CarTemplateViewModel.FfbSensSnow)
+            ],
             changes);
 
         changes.Clear();
         template.SelectedCarId = 0;
 
         Assert.AreEqual(1000, template.WeightKg, "Selecting the default car keeps the values.");
-        Assert.AreSequenceEqual(["SelectedCarId"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.SelectedCarId)], changes);
         Assert.AreEqual(250, fixture.Car(2).FfbSensCalculated.Gravel, "Selecting cars recalculates.");
     }
 
@@ -94,7 +133,7 @@ public sealed class CarTemplateViewModelTests
 
         Assert.AreEqual(1234, template.WeightKg);
         Assert.AreEqual(0, template.SelectedCarId);
-        Assert.AreSequenceEqual(["WeightKg", "SelectedCarId"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.WeightKg), nameof(CarTemplateViewModel.SelectedCarId)], changes);
 
         template.SelectedCarId = 1;
         changes.Clear();
@@ -102,7 +141,13 @@ public sealed class CarTemplateViewModelTests
 
         Assert.AreEqual(900, template.LockToLockRotation);
         Assert.AreEqual(0, template.SelectedCarId);
-        Assert.AreSequenceEqual(["LockToLockRotationForSlider", "SelectedCarId", "LockToLockRotation"], changes);
+        Assert.AreSequenceEqual(
+            [
+                nameof(CarTemplateViewModel.LockToLockRotationForSlider),
+                nameof(CarTemplateViewModel.SelectedCarId),
+                nameof(CarTemplateViewModel.LockToLockRotation)
+            ],
+            changes);
 
         changes.Clear();
         template.LockToLockRotationForSlider = 2000;
@@ -114,7 +159,7 @@ public sealed class CarTemplateViewModelTests
         template.LockToLockRotation = 720;
 
         Assert.AreEqual(720d, template.LockToLockRotationForSlider);
-        Assert.AreSequenceEqual(["LockToLockRotation", "LockToLockRotationForSlider"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.LockToLockRotation), nameof(CarTemplateViewModel.LockToLockRotationForSlider)], changes);
 
         template.LockToLockRotationForSlider = 100;
 
@@ -127,10 +172,10 @@ public sealed class CarTemplateViewModelTests
     }
 
     [TestMethod]
-    [DataRow(0, 1)]
-    [DataRow(1, 1)]
-    [DataRow(9999, 9999)]
-    [DataRow(10000, 9999)]
+    [DataRow(CarTemplateViewModel.WeightKgMinimum - 1, CarTemplateViewModel.WeightKgMinimum)]
+    [DataRow(CarTemplateViewModel.WeightKgMinimum, CarTemplateViewModel.WeightKgMinimum)]
+    [DataRow(CarTemplateViewModel.WeightKgMaximum, CarTemplateViewModel.WeightKgMaximum)]
+    [DataRow(CarTemplateViewModel.WeightKgMaximum + 1, CarTemplateViewModel.WeightKgMaximum)]
     public void WeightKg_Set_ClampsToFourDigitRange(int value, int expected)
     {
         CarTemplateViewModel template = new ViewModelFixture().ViewModel.PrimaryTemplate;
@@ -172,27 +217,40 @@ public sealed class CarTemplateViewModelTests
 
         Assert.AreEqual(Drivetrain.Rwd, template.ToCalculationCar().Drivetrain);
         Assert.AreEqual(0, template.SelectedCarId);
-        Assert.AreSequenceEqual(["IsDrivetrainRwd", "IsDrivetrainFwd", "SelectedCarId"], changes);
+        Assert.AreSequenceEqual(
+            [
+                nameof(CarTemplateViewModel.IsDrivetrainRwd),
+                nameof(CarTemplateViewModel.IsDrivetrainFwd),
+                nameof(CarTemplateViewModel.SelectedCarId)
+            ],
+            changes);
 
         changes.Clear();
         template.IsDrivetrainAwd = true;
 
         Assert.AreEqual(Drivetrain.Awd, template.ToCalculationCar().Drivetrain);
-        Assert.AreSequenceEqual(["IsDrivetrainAwd", "IsDrivetrainRwd"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.IsDrivetrainAwd), nameof(CarTemplateViewModel.IsDrivetrainRwd)], changes);
 
         changes.Clear();
         template.IsDrivetrainFwd = true;
         template.IsDrivetrainFwd = true;
 
         Assert.AreEqual(Drivetrain.Fwd, template.ToCalculationCar().Drivetrain);
-        Assert.AreSequenceEqual(["IsDrivetrainFwd", "IsDrivetrainAwd"], changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.IsDrivetrainFwd), nameof(CarTemplateViewModel.IsDrivetrainAwd)], changes);
 
         changes.Clear();
         template.IsDrivetrainRwd = true;
         template.IsDrivetrainRwd = true;
         template.IsDrivetrainFwd = true;
 
-        Assert.AreSequenceEqual(["IsDrivetrainRwd", "IsDrivetrainFwd", "IsDrivetrainFwd", "IsDrivetrainRwd"], changes);
+        Assert.AreSequenceEqual(
+            [
+                nameof(CarTemplateViewModel.IsDrivetrainRwd),
+                nameof(CarTemplateViewModel.IsDrivetrainFwd),
+                nameof(CarTemplateViewModel.IsDrivetrainFwd),
+                nameof(CarTemplateViewModel.IsDrivetrainRwd)
+            ],
+            changes);
 
         template.IsDrivetrainRwd = true;
         template.IsDrivetrainRwd = false;
@@ -215,34 +273,43 @@ public sealed class CarTemplateViewModelTests
         var errorChanges = new List<string?>();
         template.ErrorsChanged += (_, e) => errorChanges.Add(e.PropertyName);
 
-        template.FfbSensGravel = 5;
-        template.FfbSensTarmac = 9000;
+        template.FfbSensGravel = CarFfbSens.MinimumSensitivity - 5;
+        template.FfbSensTarmac = CarFfbSens.MaximumSensitivity + 4000;
         template.FfbSensSnow = null;
 
-        Assert.AreEqual(10, template.FfbSensGravel);
-        Assert.AreEqual(5000, template.FfbSensTarmac);
+        Assert.AreEqual(CarFfbSens.MinimumSensitivity, template.FfbSensGravel);
+        Assert.AreEqual(CarFfbSens.MaximumSensitivity, template.FfbSensTarmac);
         Assert.IsNull(template.FfbSensSnow);
         Assert.IsFalse(template.FfbSensesHaveValue);
         Assert.IsTrue(template.HasErrors);
-        Assert.AreSequenceEqual(["Please enter a value."], template.GetErrors(nameof(CarTemplateViewModel.FfbSensSnow)).Cast<string>());
+        Assert.AreSequenceEqual([ViewModelTexts.ValueMissingError], template.GetErrors(nameof(CarTemplateViewModel.FfbSensSnow)).Cast<string>());
         Assert.IsEmpty(template.GetErrors(nameof(CarTemplateViewModel.FfbSensGravel)).Cast<string>());
         Assert.IsEmpty(template.GetErrors(null).Cast<string>());
         Assert.IsEmpty(template.GetErrors("Unknown").Cast<string>());
-        Assert.AreSequenceEqual(["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow", "FfbSensesHaveValue"], changes);
-        Assert.AreSequenceEqual(["FfbSensSnow"], errorChanges, "Only the missing primary value creates an error.");
+        Assert.AreSequenceEqual(
+            [
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac),
+                nameof(CarTemplateViewModel.FfbSensSnow),
+                nameof(CarTemplateViewModel.FfbSensesHaveValue)
+            ],
+            changes);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.FfbSensSnow)], errorChanges, "Only the missing primary value creates an error.");
 
         errorChanges.Clear();
-        template.FfbSensGravel = 10;
+        template.FfbSensGravel = CarFfbSens.MinimumSensitivity;
         template.FfbSensSnow = null;
 
         Assert.IsEmpty(errorChanges, "Unchanged values are not validated again.");
 
         template.FfbSensSnow = 300;
 
-        Assert.AreSequenceEqual(["FfbSensSnow"], errorChanges);
+        Assert.AreSequenceEqual([nameof(CarTemplateViewModel.FfbSensSnow)], errorChanges);
         Assert.IsFalse(template.HasErrors);
         Assert.IsTrue(template.FfbSensesHaveValue);
-        Assert.AreEqual(new CarFfbSens { Gravel = 10, Tarmac = 5000, Snow = 300 }, template.ToCalculationCar().FfbSens);
+        Assert.AreEqual(
+            new CarFfbSens { Gravel = CarFfbSens.MinimumSensitivity, Tarmac = CarFfbSens.MaximumSensitivity, Snow = 300 },
+            template.ToCalculationCar().FfbSens);
     }
 
     [TestMethod]
@@ -261,14 +328,24 @@ public sealed class CarTemplateViewModelTests
         Assert.AreEqual(25, template.FfbSensGravel);
         Assert.AreEqual(13, template.FfbSensTarmac, "25 * 50% = 12.5 is rounded away from zero.");
         Assert.AreEqual(25, template.FfbSensSnow);
-        Assert.AreEqual(150, viewModel.SecondaryTemplate.FfbSensTarmac, "Adjustment changes copy into the secondary template: 300 * 50%.");
-        Assert.AreSequenceEqual(["FfbSensGravel", "FfbSensTarmac", "FfbSensSnow"], changes, "Non-primary surfaces ignore direct edits.");
+        Assert.AreEqual(
+            CarTemplateViewModel.FfbSensDefault * 50 / 100,
+            viewModel.SecondaryTemplate.FfbSensTarmac,
+            "Adjustment changes copy into the secondary template: default * 50%.");
+        Assert.AreSequenceEqual(
+            [
+                nameof(CarTemplateViewModel.FfbSensGravel),
+                nameof(CarTemplateViewModel.FfbSensTarmac),
+                nameof(CarTemplateViewModel.FfbSensSnow)
+            ],
+            changes,
+            "Non-primary surfaces ignore direct edits.");
 
         template.FfbSensGravel = null;
 
         Assert.IsNull(template.FfbSensTarmac);
         Assert.IsNull(template.FfbSensSnow);
-        Assert.AreSequenceEqual(["Please enter a value."], template.GetErrors(nameof(CarTemplateViewModel.FfbSensGravel)).Cast<string>());
+        Assert.AreSequenceEqual([ViewModelTexts.ValueMissingError], template.GetErrors(nameof(CarTemplateViewModel.FfbSensGravel)).Cast<string>());
         Assert.IsEmpty(template.GetErrors(nameof(CarTemplateViewModel.FfbSensTarmac)).Cast<string>(), "Only the primary surface is validated.");
 
         viewModel.Adjustments.IsPrimarySurfaceTarmac = true;

@@ -2,10 +2,11 @@
 
 public class AdjustmentsViewModel : NotifyPropertyChangedBase
 {
-    private const int AdjustmentDefault = 100;
+    internal const int AdjustmentDefault = 100;
+    internal const int WeightRatioDefault = 50;
     private readonly MainViewModel _mainViewModel;
 
-    private int _weightRatio = 50;
+    private int _weightRatio = WeightRatioDefault;
     private int _fwd = AdjustmentDefault;
     private int _rwd = AdjustmentDefault;
     private int _awd = AdjustmentDefault;
@@ -314,7 +315,7 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
 
     internal void ResetToDefaults()
     {
-        WeightRatio = 50;
+        WeightRatio = WeightRatioDefault;
         SetPrimarySurface(null);
         Fwd = AdjustmentDefault;
         Rwd = AdjustmentDefault;

@@ -22,10 +22,10 @@ public sealed class CalculationRegressionTests
         Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.Load));
 
         AdjustmentsViewModel adjustments = fixture.ViewModel.Adjustments;
-        Assert.AreEqual(0, adjustments.WeightRatio);
-        Assert.AreEqual(1000, adjustments.Fwd);
-        Assert.AreEqual(10, adjustments.Gravel);
-        Assert.AreEqual(100, adjustments.Rwd);
+        Assert.AreEqual(adjustments.MinimumRatio, adjustments.WeightRatio);
+        Assert.AreEqual(adjustments.MaximumDefault, adjustments.Fwd);
+        Assert.AreEqual(adjustments.MinimumDefault, adjustments.Gravel);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Rwd);
     }
 
     [TestMethod]
@@ -76,7 +76,7 @@ public sealed class CalculationRegressionTests
     [DataRow(null, null, 540, 200, false, DisplayName = "Changed cache rotation without a personal override")]
     [DataRow(360, 900, 540, 800, true, DisplayName = "Changed personal override takes precedence over fresh cache")]
     [DataRow(360, null, 540, 200, true, DisplayName = "Removed personal override falls back to fresh cache")]
-    [DataRow(null, 360, 540, 10, true, DisplayName = "New personal override is used without reloading first")]
+    [DataRow(null, 360, 540, CarFfbSens.MinimumSensitivity, true, DisplayName = "New personal override extrapolates below the range and clamps")]
     public void ApplyScaling_RotationsChangedSinceLoad_UsesFreshRotationsAndEditedTemplateSensitivity(
         int? previousOverride, int? currentOverride, int currentCacheRotation, int expectedGravel, bool targetOnly)
     {

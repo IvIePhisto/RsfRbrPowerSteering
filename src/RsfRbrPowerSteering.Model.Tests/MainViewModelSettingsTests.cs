@@ -7,6 +7,8 @@ namespace RsfRbrPowerSteering.Model.Tests;
 [TestClass]
 public sealed class MainViewModelSettingsTests
 {
+    public TestContext TestContext { get; set; }
+
     [TestCleanup]
     public void Cleanup() => TestWorkingDirectory.Clear();
 
@@ -18,13 +20,14 @@ public sealed class MainViewModelSettingsTests
         string settingsPath = RootSettings.SettingsFile.FullName;
         await File.WriteAllTextAsync(
             settingsPath,
-            """{ "PrimaryCar": null, "SecondaryCar": { "WeightKg": 1234, "Drivetrain": 1 } }""");
+            """{ "PrimaryCar": null, "SecondaryCar": { "WeightKg": 1234, "Drivetrain": 1 } }""",
+            TestContext.CancellationToken);
 
         // Act
         await viewModel.LoadSettingsAsync();
 
         // Assert
-        Assert.AreEqual(1, viewModel.PrimaryTemplate.WeightKg);
+        Assert.AreEqual(CarTemplateViewModel.WeightKgMinimum, viewModel.PrimaryTemplate.WeightKg);
         Assert.IsTrue(viewModel.PrimaryTemplate.IsDrivetrainFwd);
         Assert.AreEqual(1234, viewModel.SecondaryTemplate.WeightKg);
         Assert.IsTrue(viewModel.SecondaryTemplate.IsDrivetrainRwd);
@@ -32,7 +35,8 @@ public sealed class MainViewModelSettingsTests
         // Arrange
         await File.WriteAllTextAsync(
             settingsPath,
-            """{ "PrimaryCar": { "WeightKg": 2345, "Drivetrain": 2 } }""");
+            """{ "PrimaryCar": { "WeightKg": 2345, "Drivetrain": 2 } }""",
+            TestContext.CancellationToken);
 
         // Act
         await viewModel.LoadSettingsAsync();
@@ -51,7 +55,8 @@ public sealed class MainViewModelSettingsTests
         var viewModel = new MainViewModel(new CommandManager(), new UnusedMessageService());
         await File.WriteAllTextAsync(
             RootSettings.SettingsFile.FullName,
-            """{ "PrimaryCar": { "WeightKg": 2345, "Drivetrain": 5 } }""");
+            """{ "PrimaryCar": { "WeightKg": 2345, "Drivetrain": 5 } }""",
+            TestContext.CancellationToken);
 
         // Act
         await viewModel.LoadSettingsAsync();
@@ -72,22 +77,22 @@ public sealed class MainViewModelSettingsTests
         string settingsPath = RootSettings.SettingsFile.FullName;
 
         // Act
-        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "tarmac" }""");
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "tarmac" }""", TestContext.CancellationToken);
         await viewModel.LoadSettingsAsync();
 
         // Assert
         Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
 
         // Arrange, act, and assert
-        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "unknown" }""");
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "unknown" }""", TestContext.CancellationToken);
         await viewModel.LoadSettingsAsync();
         Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
 
-        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "99" }""");
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "99" }""", TestContext.CancellationToken);
         await viewModel.LoadSettingsAsync();
         Assert.AreEqual(SurfaceKind.Tarmac, viewModel.Adjustments.PrimarySurface);
 
-        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "" }""");
+        await File.WriteAllTextAsync(settingsPath, """{ "PrimarySurface": "" }""", TestContext.CancellationToken);
         await viewModel.LoadSettingsAsync();
         Assert.IsNull(viewModel.Adjustments.PrimarySurface, "An empty value continues to clear the surface selection.");
     }

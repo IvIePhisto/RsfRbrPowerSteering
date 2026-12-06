@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="ini-parser-netstandard" Version="2.5.2" />
+    <InternalsVisibleTo Include="RsfRbrPowerSteering.Model.Tests" />
   </ItemGroup>
 
   <ItemGroup>

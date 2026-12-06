@@ -18,7 +18,7 @@ public sealed class ClampOverflowRegressionTests
 
         IReadOnlyDictionary<int, CarFfbSens> result = CalculationUtility.CalculateFfbSenses(cars, 1M, factors, first, second);
 
-        Assert.AreEqual(5000, result[1].Gravel);
+        Assert.AreEqual(CarFfbSens.MaximumSensitivity, result[1].Gravel);
     }
 
     [TestMethod]
@@ -31,7 +31,7 @@ public sealed class ClampOverflowRegressionTests
 
         IReadOnlyDictionary<int, CarFfbSens> result = CalculationUtility.CalculateFfbSenses(cars, 0M, factors, first, second);
 
-        Assert.AreEqual(5000, result[1].Gravel);
+        Assert.AreEqual(CarFfbSens.MaximumSensitivity, result[1].Gravel);
     }
 
     [TestMethod]

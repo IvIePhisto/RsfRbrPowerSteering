@@ -83,7 +83,7 @@ public sealed class ReloadRecoveryTests
         MainViewModel viewModel = fixture.ViewModel;
 
         Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.Load));
-        Assert.AreSequenceEqual(["No cars were found in the RSF personal settings file. Make sure you have driven cars before using this application."], fixture.MessageService.Errors);
+        Assert.AreSequenceEqual([ViewModelTexts.NoPersonalCarsKnownToRsfError], fixture.MessageService.Errors);
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
 
         TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(1, 100, 200, 300));
@@ -93,7 +93,7 @@ public sealed class ReloadRecoveryTests
         Assert.AreSequenceEqual([540], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
         Assert.AreEqual(100, fixture.Car(1).FfbSensPersonal.Gravel);
         Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
-        Assert.AreEqual(300, fixture.Car(1).FfbSensCalculated.Gravel);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, fixture.Car(1).FfbSensCalculated.Gravel, "Defaults flow through to the calculation.");
 
         viewModel.PrimaryTemplate.FfbSensGravel = 400;
         viewModel.SecondaryTemplate.FfbSensGravel = 400;

@@ -3,6 +3,8 @@
 [TestClass]
 public sealed class CarInfoTests
 {
+    public TestContext TestContext { get; set; }
+
     [TestInitialize]
     public void Initialize() => TestWorkingDirectory.CopyStandardData();
 
@@ -13,7 +15,7 @@ public sealed class CarInfoTests
     public async Task ReadCarsAsync_StandardRsfCache_ReturnsParsedCarsById()
     {
         // Act
-        IReadOnlyDictionary<int, CarInfo> cars = await CarInfo.ReadCarsAsync();
+        IReadOnlyDictionary<int, CarInfo> cars = await CarInfo.ReadCarsAsync(TestContext.CancellationToken);
 
         // Assert
         Assert.HasCount(100, cars, "Every car of cars_data.json except the empty placeholder with ID 0.");

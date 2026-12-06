@@ -5,42 +5,51 @@ namespace RsfRbrPowerSteering.Model.Tests.Rsf;
 [TestClass]
 public sealed class RsfFilesTests
 {
-    private const string PersonalIni = "rallysimfans_personal.ini";
-    private const string CarsJson = @"rsfdata\cache\cars.json";
-    private const string CarsDataJson = @"rsfdata\cache\cars_data.json";
-
     [TestCleanup]
     public void Cleanup() => TestWorkingDirectory.Clear();
 
     [TestMethod]
-    [DataRow(new string[0], new[] { PersonalIni, CarsJson, CarsDataJson }, DisplayName = "No file exists")]
-    [DataRow(new[] { PersonalIni, CarsDataJson }, new[] { CarsJson }, DisplayName = "Only cars.json is missing")]
-    [DataRow(new[] { CarsJson }, new[] { PersonalIni, CarsDataJson }, DisplayName = "Only cars.json exists")]
-    [DataRow(new[] { PersonalIni, CarsJson, CarsDataJson }, new string[0], DisplayName = "All files exist")]
+    [DataRow(false, false, false, DisplayName = "No file exists")]
+    [DataRow(true, false, true, DisplayName = "Only cars.json is missing")]
+    [DataRow(false, true, false, DisplayName = "Only cars.json exists")]
+    [DataRow(true, true, true, DisplayName = "All files exist")]
     public void Check_ExistingFiles_ReturnsWhetherAllExistAndListsMissingRelativePaths(
-        string[] existingFiles,
-        string[] expectedMissingFiles)
+        bool personalIniExists,
+        bool carsExists,
+        bool carsDataExists)
     {
         // Arrange
-        foreach (string relativePath in existingFiles)
+        (FileInfo File, bool Exists)[] files =
+        [
+            (RsfFiles.PersonalRsfIniFile, personalIniExists),
+            (RsfFiles.CarsFile, carsExists),
+            (RsfFiles.CarsDataFile, carsDataExists)
+        ];
+
+        foreach ((FileInfo file, bool _) in files.Where(entry => entry.Exists))
         {
-            string path = Path.Combine(TestWorkingDirectory.Path, relativePath);
+            string path = Path.Combine(TestWorkingDirectory.Path, file.ToString());
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, string.Empty);
         }
 
-        RsfFiles.PersonalRsfIniFile.Refresh();
-        RsfFiles.CarsFile.Refresh();
-        RsfFiles.CarsDataFile.Refresh();
+        foreach ((FileInfo file, bool _) in files)
+        {
+            file.Refresh();
+        }
+
+        string[] expectedMissingFiles = [.. files.Where(entry => !entry.Exists).Select(entry => entry.File.ToString())];
 
         // Act
         bool isValid = RsfFiles.Check(out IReadOnlyList<string> missingFilePaths);
 
         // Assert
         Assert.AreEqual(expectedMissingFiles.Length == 0, isValid);
-        CollectionAssert.AreEqual(expectedMissingFiles, missingFilePaths.ToArray());
-        Assert.AreEqual(Path.Combine(TestWorkingDirectory.Path, PersonalIni), RsfFiles.PersonalRsfIniFile.FullName);
-        Assert.AreEqual(Path.Combine(TestWorkingDirectory.Path, CarsJson), RsfFiles.CarsFile.FullName);
-        Assert.AreEqual(Path.Combine(TestWorkingDirectory.Path, CarsDataJson), RsfFiles.CarsDataFile.FullName);
+        Assert.AreSequenceEqual(expectedMissingFiles, missingFilePaths, "Missing files are listed by their relative path.");
+
+        foreach ((FileInfo file, bool _) in files)
+        {
+            Assert.AreEqual(Path.Combine(TestWorkingDirectory.Path, file.ToString()), file.FullName);
+        }
     }
 }

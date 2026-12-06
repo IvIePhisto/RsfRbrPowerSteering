@@ -62,11 +62,11 @@ public sealed class CalculationUtilityTests
 
         // Assert
         Assert.HasCount(5, result);
-        Assert.AreEqual((865, (int?)null, 10), ToTuple(result[1]), "RWD car: the calculated snow sensitivity below the minimum clamps to 10.");
+        Assert.AreEqual((865, (int?)null, CarFfbSens.MinimumSensitivity), ToTuple(result[1]), "RWD car: the calculated snow sensitivity below the minimum clamps to the minimum.");
         Assert.AreEqual(ToTuple(result[1]), ToTuple(result[2]), "Cars with identical characteristics get identical values.");
-        Assert.AreEqual((216, (int?)null, 10), ToTuple(result[3]), "FWD car: 865 * 0.25 = 216.25 -> 216, snow below the supported range clamps to 10.");
-        Assert.AreEqual((2600, (int?)null, 10), ToTuple(result[4]), "AWD car: 1300 * 2 = 2600, snow below the supported range clamps to 10.");
-        Assert.AreEqual((1300, (int?)null, 10), ToTuple(result[5]), "RWD car with a different rotation has snow clamped to 10.");
+        Assert.AreEqual((216, (int?)null, CarFfbSens.MinimumSensitivity), ToTuple(result[3]), "FWD car: 865 * 0.25 = 216.25 -> 216, snow below the supported range clamps to the minimum.");
+        Assert.AreEqual((2600, (int?)null, CarFfbSens.MinimumSensitivity), ToTuple(result[4]), "AWD car: 1300 * 2 = 2600, snow below the supported range clamps to the minimum.");
+        Assert.AreEqual((1300, (int?)null, CarFfbSens.MinimumSensitivity), ToTuple(result[5]), "RWD car with a different rotation has snow clamped to the minimum.");
     }
 
     [TestMethod]
@@ -78,13 +78,20 @@ public sealed class CalculationUtilityTests
         var template = new CalculationCar(
             900,
             1000,
-            new CarFfbSens { Gravel = 9, Tarmac = 10, Snow = 5001 },
+            new CarFfbSens
+            {
+                Gravel = CarFfbSens.MinimumSensitivity - 1,
+                Tarmac = CarFfbSens.MinimumSensitivity,
+                Snow = CarFfbSens.MaximumSensitivity + 1
+            },
             Drivetrain.Rwd);
 
         IReadOnlyDictionary<int, CarFfbSens> result = CalculationUtility.CalculateFfbSenses(
             cars, 0M, NeutralFactors, template, template);
 
-        Assert.AreEqual((10, (int?)10, 5000), ToTuple(result[1]));
+        Assert.AreEqual(
+            (CarFfbSens.MinimumSensitivity, (int?)CarFfbSens.MinimumSensitivity, CarFfbSens.MaximumSensitivity),
+            ToTuple(result[1]));
         Assert.AreEqual(ToTuple(result[1]), ToTuple(result[2]));
     }
 
@@ -194,9 +201,7 @@ public sealed class CalculationUtilityTests
         ArgumentOutOfRangeException exception = Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             () => CalculationUtility.CalculateFfbSenses([], (decimal)weightRatio, NeutralFactors, car, car));
         Assert.AreEqual("weightRatio", exception.ParamName);
-        Assert.StartsWith(
-            "The weight ratio must be greater than or equal to zero and less than or equal to one.",
-            exception.Message);
+        Assert.StartsWith(ModelTexts.WeightRatioRangeError, exception.Message);
     }
 
     private static (int? Gravel, int? Tarmac, int? Snow) ToTuple(CarFfbSens ffbSens)

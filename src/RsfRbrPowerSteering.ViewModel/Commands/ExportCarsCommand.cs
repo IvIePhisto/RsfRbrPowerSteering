@@ -18,7 +18,7 @@ internal class ExportCarsCommand(
             new DirectoryInfo("."),
             ViewModelTexts.ExportCarsSaveFileDialogTitle,
             ViewModelTexts.CarsFileDialogFilter,
-            ".json",
+            ImportCarsCommand.CarsFileExtension,
             ViewModelTexts.ExportCarsSaveFileDialogFileName);
 
         if (file == null)

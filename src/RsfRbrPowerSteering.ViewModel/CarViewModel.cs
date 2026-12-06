@@ -37,7 +37,10 @@ public class CarViewModel : NotifyPropertyChangedBase
     public FfbSensViewModel FfbSensCalculated { get; } = new FfbSensViewModel();
 
     private void UpdateDescription()
-        => Description = $"{Name} [{LockToLockRotation}° {WeightKg}kg {Drivetrain.ToString().ToUpper()}]";
+        => Description = FormatDescription(Name, LockToLockRotation, WeightKg, Drivetrain);
+
+    internal static string FormatDescription(string name, int lockToLockRotation, int weightKg, Drivetrain drivetrain)
+        => $"{name} [{lockToLockRotation}° {weightKg}kg {drivetrain.ToString().ToUpper()}]";
 
     public string Description
     {

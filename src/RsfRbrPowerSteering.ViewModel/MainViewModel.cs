@@ -11,6 +11,9 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class MainViewModel : NotifyPropertyChangedBase
 {
+    internal const int FallbackPrimaryTemplateWeightKg = 500;
+    internal const int FallbackSecondaryTemplateWeightKg = 1000;
+
     private PersonalData _personalData = new();
     private readonly IMessageService _messageService;
     private IReadOnlyDictionary<int, CarInfo>? _carInfos;
@@ -554,12 +557,12 @@ public class MainViewModel : NotifyPropertyChangedBase
     {
         _isReCalcuationEnabled = false;
         int[]? carWeightsKg = _carInfos?.Values.Select(c => c.WeightKg).Distinct().Order().ToArray();
-        IReadOnlyList<int> weightsKg = carWeightsKg == null || carWeightsKg.Length == 0
-            ? [500, 1000]
+        int[] weightsKg = carWeightsKg == null || carWeightsKg.Length == 0
+            ? [FallbackPrimaryTemplateWeightKg, FallbackSecondaryTemplateWeightKg]
             : carWeightsKg;
         Adjustments.ResetToDefaults();
-        PrimaryTemplate.ResetToDefaults(LockToLockRotations.FirstOrDefault()?.IntValue ?? 0, weightsKg.First());
-        SecondaryTemplate.ResetToDefaults(LockToLockRotations.LastOrDefault()?.IntValue ?? 0, weightsKg.Last());
+        PrimaryTemplate.ResetToDefaults(LockToLockRotations.FirstOrDefault()?.IntValue ?? 0, weightsKg[0]);
+        SecondaryTemplate.ResetToDefaults(LockToLockRotations.LastOrDefault()?.IntValue ?? 0, weightsKg[^1]);
         _isReCalcuationEnabled = true;
         ReCalculate();
     }

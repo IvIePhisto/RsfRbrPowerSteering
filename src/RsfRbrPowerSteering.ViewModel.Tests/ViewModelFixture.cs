@@ -59,7 +59,7 @@ internal sealed class ViewModelFixture
         private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
         private int _operationCount;
 
-        public static IReadOnlyList<Exception> Run(Action action)
+        public static List<Exception> Run(Action action)
         {
             SynchronizationContext? previousContext = Current;
             var context = new AsyncVoidSynchronizationContext();

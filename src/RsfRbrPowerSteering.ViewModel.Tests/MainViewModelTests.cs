@@ -1,6 +1,7 @@
 ﻿using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
+using RsfRbrPowerSteering.ViewModel.Commands;
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
@@ -10,9 +11,6 @@ namespace RsfRbrPowerSteering.ViewModel.Tests;
 [TestClass]
 public sealed class MainViewModelTests
 {
-    private const string ApplyScalingAllCarsQuestion = "Do you really want to apply scaling to all cars? This will overwrite any existing personal FFB settings.";
-    private const string ClearQuestion = "Do you really want to clear the personal FFB sensitivity settings for all cars?";
-    private const string ImportQuestion = "Do you really want to import cars? This will overwrite any existing personal FFB settings for the imported cars.";
 
     [TestInitialize]
     public void TestInitialize()
@@ -24,10 +22,13 @@ public sealed class MainViewModelTests
         var fixture = new ViewModelFixture();
 
         MainViewModel viewModel = fixture.ViewModel;
-        Assert.MatchesRegex(@"^RSF RBR Power Steering \d*\.\d*\.\d*$", viewModel.WindowTitle);
-        Assert.AreEqual(10, viewModel.FfbSensMinimum);
-        Assert.AreEqual(5000, viewModel.FfbSensMaximum);
-        Assert.AreEqual("Please enter a whole number between 10 and 5000.", viewModel.FfbSensRangeMessage);
+        Assert.StartsWith(string.Format(ViewModelTexts.WindowTitleFormat, string.Empty), viewModel.WindowTitle);
+        Assert.MatchesRegex(@"\d*\.\d*\.\d*$", viewModel.WindowTitle);
+        Assert.AreEqual(CarFfbSens.MinimumSensitivity, viewModel.FfbSensMinimum);
+        Assert.AreEqual(CarFfbSens.MaximumSensitivity, viewModel.FfbSensMaximum);
+        Assert.AreEqual(
+            string.Format(ViewModelTexts.RangeMessageFormat, CarFfbSens.MinimumSensitivity, CarFfbSens.MaximumSensitivity),
+            viewModel.FfbSensRangeMessage);
         Assert.IsTrue(viewModel.IsDescriptionVisible);
         Assert.IsFalse(viewModel.IsDescriptionHidden);
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
@@ -55,15 +56,15 @@ public sealed class MainViewModelTests
         foreach (CarTemplateViewModel template in new[] { viewModel.PrimaryTemplate, viewModel.SecondaryTemplate })
         {
             Assert.AreEqual(0, template.SelectedCarId);
-            Assert.AreEqual(1, template.WeightKg);
+            Assert.AreEqual(CarTemplateViewModel.WeightKgMinimum, template.WeightKg);
             Assert.AreEqual(0, template.LockToLockRotation);
             Assert.AreEqual(0d, template.LockToLockRotationForSlider);
             Assert.IsTrue(template.IsDrivetrainFwd);
             Assert.IsFalse(template.IsDrivetrainRwd);
             Assert.IsFalse(template.IsDrivetrainAwd);
-            Assert.AreEqual(300, template.FfbSensGravel);
-            Assert.AreEqual(300, template.FfbSensTarmac);
-            Assert.AreEqual(300, template.FfbSensSnow);
+            Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, template.FfbSensGravel);
+            Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, template.FfbSensTarmac);
+            Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, template.FfbSensSnow);
             Assert.IsTrue(template.FfbSensesHaveValue);
             Assert.IsFalse(template.HasErrors);
         }
@@ -80,7 +81,7 @@ public sealed class MainViewModelTests
 
         Assert.IsFalse(viewModel.IsDescriptionVisible);
         Assert.IsTrue(viewModel.IsDescriptionHidden);
-        Assert.AreSequenceEqual(["IsDescriptionVisible", "IsDescriptionHidden"], changes);
+        Assert.AreSequenceEqual([nameof(MainViewModel.IsDescriptionVisible), nameof(MainViewModel.IsDescriptionHidden)], changes);
 
         changes.Clear();
         viewModel.IsDescriptionVisible = false;
@@ -106,7 +107,7 @@ public sealed class MainViewModelTests
         Assert.AreSame(fixture.Car(2), viewModel.TargetCar);
         Assert.IsTrue(viewModel.TargetCarIsSelected);
         Assert.IsFalse(viewModel.TargetCarIsUnselected);
-        Assert.AreSequenceEqual(["TargetCar", "TargetCarIsSelected", "TargetCarIsUnselected"], changes);
+        Assert.AreSequenceEqual([nameof(MainViewModel.TargetCar), nameof(MainViewModel.TargetCarIsSelected), nameof(MainViewModel.TargetCarIsUnselected)], changes);
 
         changes.Clear();
         viewModel.TargetCar = fixture.Car(3);
@@ -114,14 +115,14 @@ public sealed class MainViewModelTests
         viewModel.TargetCarIsUnselected = false;
 
         Assert.AreSame(fixture.Car(3), viewModel.TargetCar);
-        Assert.AreSequenceEqual(["TargetCar"], changes);
+        Assert.AreSequenceEqual([nameof(MainViewModel.TargetCar)], changes);
 
         changes.Clear();
         viewModel.TargetCarIsUnselected = true;
 
         Assert.IsNull(viewModel.TargetCar);
         Assert.IsTrue(viewModel.TargetCarIsUnselected);
-        Assert.AreSequenceEqual(["TargetCar", "TargetCarIsSelected", "TargetCarIsUnselected"], changes);
+        Assert.AreSequenceEqual([nameof(MainViewModel.TargetCar), nameof(MainViewModel.TargetCarIsSelected), nameof(MainViewModel.TargetCarIsUnselected)], changes);
 
         changes.Clear();
         viewModel.TargetCarIsUnselected = true;
@@ -135,7 +136,7 @@ public sealed class MainViewModelTests
         viewModel.TargetCar = viewModel.DefaultCar;
 
         Assert.IsNull(viewModel.TargetCar);
-        Assert.AreSequenceEqual(["TargetCar", "TargetCarIsSelected", "TargetCarIsUnselected"], changes);
+        Assert.AreSequenceEqual([nameof(MainViewModel.TargetCar), nameof(MainViewModel.TargetCarIsSelected), nameof(MainViewModel.TargetCarIsUnselected)], changes);
     }
 
     [TestMethod]
@@ -173,14 +174,14 @@ public sealed class MainViewModelTests
         Assert.AreEqual(1200, car2.WeightKg);
         Assert.AreEqual(900, car2.LockToLockRotation);
         Assert.AreEqual(Drivetrain.Rwd, car2.Drivetrain);
-        Assert.AreEqual("Car 2 [900° 1200kg RWD]", car2.Description);
+        Assert.AreEqual(CarViewModel.FormatDescription(car2.Name, car2.LockToLockRotation, car2.WeightKg, car2.Drivetrain), car2.Description);
         Assert.IsNull(car2.FfbSensPersonal.Gravel);
         Assert.IsNull(car2.FfbSensPersonal.Tarmac);
         Assert.IsNull(car2.FfbSensPersonal.Snow);
 
         CarViewModel car6 = fixture.Car(6);
         Assert.AreEqual(360, car6.LockToLockRotation, "The personal steering rotation overrides the RSF value.");
-        Assert.AreEqual("Car 6 [360° 1300kg AWD]", car6.Description);
+        Assert.AreEqual(CarViewModel.FormatDescription(car6.Name, 360, car6.WeightKg, car6.Drivetrain), car6.Description, "The description uses the personal steering rotation.");
         Assert.AreEqual(600, car6.FfbSensPersonal.Gravel);
         Assert.AreEqual(600, car6.FfbSensPersonal.Tarmac);
         Assert.AreEqual(600, car6.FfbSensPersonal.Snow);
@@ -189,25 +190,25 @@ public sealed class MainViewModelTests
         Assert.AreEqual(100, car1.FfbSensPersonal.Gravel);
         Assert.AreEqual(200, car1.FfbSensPersonal.Tarmac);
         Assert.AreEqual(300, car1.FfbSensPersonal.Snow);
-        Assert.AreEqual(300, car1.FfbSensCalculated.Gravel, "With no settings, startup resets defaults and calculates.");
-        Assert.AreEqual(300, car1.FfbSensCalculated.Tarmac);
-        Assert.AreEqual(300, car1.FfbSensCalculated.Snow);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, car1.FfbSensCalculated.Gravel, "With no settings, startup resets defaults and calculates.");
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, car1.FfbSensCalculated.Tarmac);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, car1.FfbSensCalculated.Snow);
 
         Assert.IsFalse(viewModel.Commands.Load.CanExecute(null));
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null));
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
         Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
-        Assert.AreSequenceEqual(["IsRunning", "IsRunning"], commandChanges);
+        Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning), nameof(AsyncCommandBase.IsRunning)], commandChanges);
         Assert.AreSequenceEqual(
             [
-                "IsExclusiveCommandRunning",
-                "IsNoExclusiveCommandRunning",
-                "LockToLockRotationMinimumForComboBox",
-                "LockToLockRotationMinimumForSlider",
-                "LockToLockRotationMaximumForComboBox",
-                "LockToLockRotationMaximumForSlider",
-                "IsExclusiveCommandRunning",
-                "IsNoExclusiveCommandRunning"
+                nameof(MainViewModel.IsExclusiveCommandRunning),
+                nameof(MainViewModel.IsNoExclusiveCommandRunning),
+                nameof(MainViewModel.LockToLockRotationMinimumForComboBox),
+                nameof(MainViewModel.LockToLockRotationMinimumForSlider),
+                nameof(MainViewModel.LockToLockRotationMaximumForComboBox),
+                nameof(MainViewModel.LockToLockRotationMaximumForSlider),
+                nameof(MainViewModel.IsExclusiveCommandRunning),
+                nameof(MainViewModel.IsNoExclusiveCommandRunning)
             ],
             changes);
     }
@@ -233,16 +234,16 @@ public sealed class MainViewModelTests
         Assert.AreEqual(expectedPrimarySurface, viewModel.Adjustments.PrimarySurface);
         Assert.IsNull(viewModel.TargetCar, "Unknown target car ids are ignored.");
         Assert.IsFalse(viewModel.IsDescriptionVisible);
-        Assert.AreEqual(50, viewModel.Adjustments.WeightRatio, "Missing adjustment keys preserve the ViewModel's default.");
-        Assert.AreEqual(100, viewModel.Adjustments.Fwd, "Missing adjustment keys preserve the ViewModel's default.");
-        Assert.AreEqual(100, viewModel.Adjustments.Rwd);
-        Assert.AreEqual(100, viewModel.Adjustments.Awd);
-        Assert.AreEqual(100, viewModel.Adjustments.Gravel);
-        Assert.AreEqual(100, viewModel.Adjustments.Tarmac);
-        Assert.AreEqual(100, viewModel.Adjustments.Snow);
+        Assert.AreEqual(AdjustmentsViewModel.WeightRatioDefault, viewModel.Adjustments.WeightRatio, "Missing adjustment keys preserve the ViewModel's default.");
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Fwd, "Missing adjustment keys preserve the ViewModel's default.");
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Rwd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Awd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Gravel);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Tarmac);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Snow);
         Assert.AreEqual(0, viewModel.PrimaryTemplate.SelectedCarId, "Missing car settings leave the templates unchanged.");
         Assert.AreEqual(0, viewModel.PrimaryTemplate.LockToLockRotation);
-        Assert.AreEqual(1, viewModel.SecondaryTemplate.WeightKg);
+        Assert.AreEqual(CarTemplateViewModel.WeightKgMinimum, viewModel.SecondaryTemplate.WeightKg);
     }
 
     [TestMethod]
@@ -277,7 +278,7 @@ public sealed class MainViewModelTests
         Assert.AreEqual(70, settings.AdjustmentAwd);
         Assert.AreEqual(60, settings.AdjustmentGravel);
         Assert.AreEqual(50, settings.AdjustmentTarmac);
-        Assert.AreEqual(100, settings.AdjustmentSnow);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, settings.AdjustmentSnow);
         Assert.IsNotNull(settings.PrimaryCar);
         Assert.AreEqual(1, settings.PrimaryCar.SelectedCarId);
         Assert.AreEqual(Drivetrain.Fwd, settings.PrimaryCar.Drivetrain);
@@ -309,7 +310,7 @@ public sealed class MainViewModelTests
         Assert.AreEqual(70, restoredViewModel.Adjustments.Awd);
         Assert.AreEqual(60, restoredViewModel.Adjustments.Gravel);
         Assert.AreEqual(50, restoredViewModel.Adjustments.Tarmac);
-        Assert.AreEqual(100, restoredViewModel.Adjustments.Snow);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, restoredViewModel.Adjustments.Snow);
         Assert.AreEqual(1, restoredViewModel.PrimaryTemplate.SelectedCarId);
         Assert.AreEqual(180, restoredViewModel.PrimaryTemplate.FfbSensGravel);
         Assert.AreEqual(150, restoredViewModel.PrimaryTemplate.FfbSensTarmac);
@@ -341,7 +342,7 @@ public sealed class MainViewModelTests
         Assert.AreEqual(350, car2.Snow);
         Assert.AreEqual(100, fixture.Car(1).FfbSensCalculated.Gravel);
         Assert.AreEqual(300, fixture.Car(5).FfbSensCalculated.Snow);
-        Assert.AreEqual(10, fixture.Car(6).FfbSensCalculated.Tarmac,
+        Assert.AreEqual(CarFfbSens.MinimumSensitivity, fixture.Car(6).FfbSensCalculated.Tarmac,
             "The personal rotation override extrapolates below the minimum and is clamped.");
         Assert.IsNull(viewModel.DefaultCar.FfbSensCalculated.Gravel);
 
@@ -383,7 +384,7 @@ public sealed class MainViewModelTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.Load);
 
         Assert.IsEmpty(exceptions);
-        Assert.IsTrue(viewModel.LockToLockRotations.Any(rotation => rotation.IntValue == 630));
+        Assert.Contains(rotation => rotation.IntValue == 630, viewModel.LockToLockRotations);
         viewModel.PrimaryTemplate.SelectedCarId = 6;
         Assert.AreEqual(630, viewModel.PrimaryTemplate.LockToLockRotation);
         Assert.AreEqual(630d, viewModel.PrimaryTemplate.LockToLockRotationForSlider);
@@ -456,7 +457,7 @@ public sealed class MainViewModelTests
         var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         FfbSensViewModel car2 = fixture.Car(2).FfbSensCalculated;
-        Assert.AreEqual(300, car2.Gravel);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, car2.Gravel, "Default templates calculate the default sensitivity.");
 
         viewModel.PrimaryTemplate.SelectedCarId = 1;
         viewModel.SecondaryTemplate.SelectedCarId = 3;
@@ -496,7 +497,7 @@ public sealed class MainViewModelTests
         Assert.AreEqual(400, car2.FfbSensPersonal.Gravel);
         Assert.AreEqual(500, car2.FfbSensPersonal.Tarmac);
         Assert.AreEqual(600, car2.FfbSensPersonal.Snow);
-        Assert.AreEqual("Car 7 [400° 800kg RWD]", fixture.Car(7).Description);
+        Assert.AreEqual(CarViewModel.FormatDescription(fixture.Car(7).Name, 400, fixture.Car(7).WeightKg, fixture.Car(7).Drivetrain), fixture.Car(7).Description);
 
         Assert.AreSequenceEqual([400, 540, 900], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
         var rotationsByValue = (IReadOnlyDictionary<int, LockToLockRotationViewModel>)typeof(MainViewModel)
@@ -518,7 +519,7 @@ public sealed class MainViewModelTests
         Assert.AreEqual(1000, viewModel.SecondaryTemplate.WeightKg, "Falling back preserves template values.");
         Assert.AreEqual(540, viewModel.SecondaryTemplate.LockToLockRotation);
         Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
-        Assert.AreEqual(10, fixture.Car(7).FfbSensCalculated.Gravel, "Calculated values clamp to the supported minimum.");
+        Assert.AreEqual(CarFfbSens.MinimumSensitivity, fixture.Car(7).FfbSensCalculated.Gravel, "Calculated values clamp to the supported minimum.");
     }
 
     [TestMethod]
@@ -534,14 +535,14 @@ public sealed class MainViewModelTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
 
         Assert.IsEmpty(exceptions);
-        Assert.AreSequenceEqual(["No cars were found in the RSF personal settings file. Make sure you have driven cars before using this application."], fixture.MessageService.Errors);
+        Assert.AreSequenceEqual([ViewModelTexts.NoPersonalCarsKnownToRsfError], fixture.MessageService.Errors);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null), "Reload remains available to retry after fixing RSF data.");
         Assert.IsTrue(viewModel.Commands.Exit.CanExecute(null));
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null), "Scaling is disabled when the latest car load failed.");
-        Assert.AreSequenceEqual(["IsRunning", "IsRunning"], commandChanges);
+        Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning), nameof(AsyncCommandBase.IsRunning)], commandChanges);
         Assert.AreEqual(2, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
 
@@ -564,22 +565,22 @@ public sealed class MainViewModelTests
 
         Assert.IsEmpty(exceptions);
         Assert.IsNull(viewModel.Adjustments.PrimarySurface);
-        Assert.AreEqual(50, viewModel.Adjustments.WeightRatio);
-        Assert.AreEqual(100, viewModel.Adjustments.Fwd);
-        Assert.AreEqual(100, viewModel.Adjustments.Rwd);
-        Assert.AreEqual(100, viewModel.Adjustments.Awd);
-        Assert.AreEqual(100, viewModel.Adjustments.Gravel);
-        Assert.AreEqual(100, viewModel.Adjustments.Tarmac);
-        Assert.AreEqual(100, viewModel.Adjustments.Snow);
-        Assert.AreEqual(500, viewModel.PrimaryTemplate.WeightKg);
-        Assert.AreEqual(1000, viewModel.SecondaryTemplate.WeightKg);
+        Assert.AreEqual(AdjustmentsViewModel.WeightRatioDefault, viewModel.Adjustments.WeightRatio);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Fwd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Rwd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Awd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Gravel);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Tarmac);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, viewModel.Adjustments.Snow);
+        Assert.AreEqual(MainViewModel.FallbackPrimaryTemplateWeightKg, viewModel.PrimaryTemplate.WeightKg);
+        Assert.AreEqual(MainViewModel.FallbackSecondaryTemplateWeightKg, viewModel.SecondaryTemplate.WeightKg);
         Assert.AreEqual(0, viewModel.PrimaryTemplate.LockToLockRotation);
         Assert.AreEqual(0, viewModel.SecondaryTemplate.LockToLockRotation);
         Assert.IsTrue(viewModel.PrimaryTemplate.IsDrivetrainFwd);
         Assert.IsFalse(viewModel.PrimaryTemplate.IsDrivetrainAwd);
-        Assert.AreEqual(300, viewModel.PrimaryTemplate.FfbSensGravel);
-        Assert.AreEqual(300, viewModel.PrimaryTemplate.FfbSensTarmac);
-        Assert.AreEqual(300, viewModel.PrimaryTemplate.FfbSensSnow);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, viewModel.PrimaryTemplate.FfbSensGravel);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, viewModel.PrimaryTemplate.FfbSensTarmac);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, viewModel.PrimaryTemplate.FfbSensSnow);
     }
 
     [TestMethod]
@@ -601,9 +602,9 @@ public sealed class MainViewModelTests
         Assert.AreEqual(0, viewModel.SecondaryTemplate.SelectedCarId);
         Assert.AreEqual(900, viewModel.SecondaryTemplate.LockToLockRotation);
         Assert.AreEqual(1400, viewModel.SecondaryTemplate.WeightKg);
-        Assert.AreEqual(300, viewModel.SecondaryTemplate.FfbSensTarmac);
-        Assert.AreEqual(300, fixture.Car(2).FfbSensCalculated.Gravel);
-        Assert.AreEqual(300, fixture.Car(6).FfbSensCalculated.Snow);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, viewModel.SecondaryTemplate.FfbSensTarmac);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, fixture.Car(2).FfbSensCalculated.Gravel);
+        Assert.AreEqual(CarTemplateViewModel.FfbSensDefault, fixture.Car(6).FfbSensCalculated.Snow);
     }
 
     [TestMethod]
@@ -625,7 +626,7 @@ public sealed class MainViewModelTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ApplyScaling);
 
         Assert.IsEmpty(exceptions);
-        Assert.AreSequenceEqual([ApplyScalingAllCarsQuestion], fixture.MessageService.Questions);
+        Assert.AreSequenceEqual([ViewModelTexts.ApplyScalingConfirmationAllCars], fixture.MessageService.Questions);
         IReadOnlyDictionary<int, PersonalCarFfbSens> ini = TestRsfData.ReadPersonalFfbSens();
         Assert.AreEqual(TestRsfData.FfbSens(100, 200, 300), ini[1]);
         Assert.AreEqual(TestRsfData.FfbSens(450, 400, 350), ini[2]);
@@ -657,7 +658,7 @@ public sealed class MainViewModelTests
 
         Assert.IsEmpty(exceptions);
         Assert.AreSequenceEqual(
-            ["Do you really want to apply scaling to Car 2? This will overwrite any existing personal FFB settings for this car."],
+            [string.Format(ViewModelTexts.ApplyScalingConfirmationSingleCarFormat, fixture.Car(2).Name)],
             fixture.MessageService.Questions);
         IReadOnlyDictionary<int, PersonalCarFfbSens> ini = TestRsfData.ReadPersonalFfbSens();
         Assert.AreEqual(TestRsfData.FfbSens(450, 400, 350), ini[2]);
@@ -679,7 +680,7 @@ public sealed class MainViewModelTests
         Assert.IsEmpty(exceptions);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.AreSequenceEqual(
-            ["The selected target car is no longer available in the RSF personal settings file. Drive it in RSF RBR to make it available again."],
+            [ViewModelTexts.TargetCarMissingFromRsfError],
             fixture.MessageService.Errors);
         Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
@@ -695,7 +696,7 @@ public sealed class MainViewModelTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ClearFfbSens);
 
         Assert.IsEmpty(exceptions);
-        Assert.AreSequenceEqual([ClearQuestion], fixture.MessageService.Questions);
+        Assert.AreSequenceEqual([ViewModelTexts.ClearFfbSensQuestion], fixture.MessageService.Questions);
         IReadOnlyDictionary<int, PersonalCarFfbSens> ini = TestRsfData.ReadPersonalFfbSens();
         Assert.AreSequenceEqual([1, 2, 3, 5, 6, 99], ini.Keys);
         Assert.IsTrue(ini.Values.All(ffbSens => ffbSens.Equals(default(PersonalCarFfbSens))));
@@ -707,7 +708,7 @@ public sealed class MainViewModelTests
         Assert.IsNull(template.FfbSensSnow);
         Assert.IsFalse(template.FfbSensesHaveValue);
         Assert.IsTrue(template.HasErrors);
-        Assert.AreSequenceEqual(["Please enter a value."], template.GetErrors(nameof(CarTemplateViewModel.FfbSensSnow)).Cast<string>());
+        Assert.AreSequenceEqual([ViewModelTexts.ValueMissingError], template.GetErrors(nameof(CarTemplateViewModel.FfbSensSnow)).Cast<string>());
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
     }
 
@@ -724,10 +725,10 @@ public sealed class MainViewModelTests
         MessageServiceStub.FileDialog dialog = Assert.ContainsSingle(fixture.MessageService.FileDialogs);
         Assert.AreEqual(TestWorkingDirectory.Path, dialog.InitialDirectory.TrimEnd(Path.DirectorySeparatorChar));
 
-        Assert.AreEqual("Export cars into…", dialog.Title);
-        Assert.AreEqual("Personal Car Settings.json", dialog.FileName);
-        Assert.AreEqual("JSON File (*.json)|*.json", dialog.Filter);
-        Assert.AreEqual(".json", dialog.DefaultExtension);
+        Assert.AreEqual(ViewModelTexts.ExportCarsSaveFileDialogTitle, dialog.Title);
+        Assert.AreEqual(ViewModelTexts.ExportCarsSaveFileDialogFileName, dialog.FileName);
+        Assert.AreEqual(ViewModelTexts.CarsFileDialogFilter, dialog.Filter);
+        Assert.AreEqual(ImportCarsCommand.CarsFileExtension, dialog.DefaultExtension);
         Dictionary<int, PersonalCarFfbSens>? exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
         Assert.IsNotNull(exported);
         Assert.AreSequenceEqual([1, 2, 3, 5, 6, 99], exported.Keys);
@@ -751,11 +752,11 @@ public sealed class MainViewModelTests
 
         Assert.IsEmpty(exceptions);
         MessageServiceStub.FileDialog dialog = Assert.ContainsSingle(fixture.MessageService.FileDialogs);
-        Assert.AreEqual("Import cars from…", dialog.Title);
-        Assert.AreEqual("JSON File (*.json)|*.json", dialog.Filter);
-        Assert.AreEqual(".json", dialog.DefaultExtension);
+        Assert.AreEqual(ViewModelTexts.ImportCarsOpenFileDialogTitle, dialog.Title);
+        Assert.AreEqual(ViewModelTexts.CarsFileDialogFilter, dialog.Filter);
+        Assert.AreEqual(ImportCarsCommand.CarsFileExtension, dialog.DefaultExtension);
         Assert.IsNull(dialog.FileName);
-        Assert.AreSequenceEqual([ImportQuestion], fixture.MessageService.Questions);
+        Assert.AreSequenceEqual([ViewModelTexts.ImportCarsConfirmation], fixture.MessageService.Questions);
         IReadOnlyDictionary<int, PersonalCarFfbSens> ini = TestRsfData.ReadPersonalFfbSens();
         Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), ini[2]);
         Assert.IsFalse(ini.ContainsKey(4), "Cars without personal section are not added.");
@@ -786,7 +787,9 @@ public sealed class MainViewModelTests
         Assert.IsEmpty(canceledExceptions);
         Assert.IsEmpty(declinedExceptions);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
-        Assert.AreSequenceEqual([ApplyScalingAllCarsQuestion, ClearQuestion, ImportQuestion], fixture.MessageService.Questions);
+        Assert.AreSequenceEqual(
+            [ViewModelTexts.ApplyScalingConfirmationAllCars, ViewModelTexts.ClearFfbSensQuestion, ViewModelTexts.ImportCarsConfirmation],
+            fixture.MessageService.Questions);
         Assert.HasCount(3, fixture.MessageService.FileDialogs);
         Assert.AreEqual(100, fixture.Car(1).FfbSensPersonal.Gravel);
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);

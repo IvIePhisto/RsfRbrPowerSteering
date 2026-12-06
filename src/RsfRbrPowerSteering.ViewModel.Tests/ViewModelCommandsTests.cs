@@ -1,5 +1,6 @@
 ﻿using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
+using RsfRbrPowerSteering.ViewModel.Commands;
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
@@ -10,6 +11,8 @@ namespace RsfRbrPowerSteering.ViewModel.Tests;
 [TestClass]
 public sealed class ViewModelCommandsTests
 {
+    public TestContext TestContext { get; set; }
+
     [TestInitialize]
     public void TestInitialize()
         => TestWorkingDirectory.Clear();
@@ -58,7 +61,10 @@ public sealed class ViewModelCommandsTests
         viewModel.IsExclusiveCommandRunning = true;
         viewModel.IsExclusiveCommandRunning = true;
 
-        Assert.AreSequenceEqual(["IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning"], changes, "Unchanged values are not notified.");
+        Assert.AreSequenceEqual(
+            [nameof(MainViewModel.IsExclusiveCommandRunning), nameof(MainViewModel.IsNoExclusiveCommandRunning)],
+            changes,
+            "Unchanged values are not notified.");
         Assert.IsFalse(viewModel.IsNoExclusiveCommandRunning);
 
         Assert.IsTrue(exclusiveCommands.All(command => !command.CanExecute(null)));
@@ -100,7 +106,7 @@ public sealed class ViewModelCommandsTests
 
         Assert.IsEmpty(exceptions);
         Assert.IsNull(adjustments.PrimarySurface);
-        Assert.AreEqual(100, adjustments.Tarmac);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Tarmac);
         Assert.IsFalse(fixture.ViewModel.Commands.SetPrimarySurfaceNull.CanExecute(null));
         Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
@@ -112,15 +118,15 @@ public sealed class ViewModelCommandsTests
         ICommand command = fixture.ViewModel.Commands.Exit;
         List<string?> commandChanges = ViewModelFixture.RecordPropertyChanges((INotifyPropertyChanged)command);
         List<string?> viewModelChanges = ViewModelFixture.RecordPropertyChanges(fixture.ViewModel);
-        MethodInfo setIsRunning = command.GetType().GetProperty("IsRunning")!.GetSetMethod(nonPublic: true)!;
+        MethodInfo setIsRunning = command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetSetMethod(nonPublic: true)!;
         setIsRunning.Invoke(command, [false]);
         Assert.IsEmpty(commandChanges);
         setIsRunning.Invoke(command, [true]);
         setIsRunning.Invoke(command, [true]);
-        Assert.AreSequenceEqual(["IsRunning"], commandChanges, "Setting IsRunning to the same value does not notify.");
+        Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning)], commandChanges, "Setting IsRunning to the same value does not notify.");
         setIsRunning.Invoke(command, [false]);
         commandChanges.Clear();
-        await File.WriteAllTextAsync(RootSettings.SettingsFile.FullName, "{}");
+        await File.WriteAllTextAsync(RootSettings.SettingsFile.FullName, "{}", TestContext.CancellationToken);
 
         using var lockedSettings = new FileStream(
             RootSettings.SettingsFile.FullName,
@@ -131,12 +137,17 @@ public sealed class ViewModelCommandsTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(command);
 
         Assert.IsInstanceOfType<SettingsException>(Assert.ContainsSingle(exceptions));
-        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsFalse((bool?)command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetValue(command));
         Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
         Assert.IsTrue(fixture.ViewModel.IsNoExclusiveCommandRunning);
-        Assert.AreSequenceEqual(["IsRunning", "IsRunning"], commandChanges);
+        Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning), nameof(AsyncCommandBase.IsRunning)], commandChanges);
         Assert.AreSequenceEqual(
-            ["IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning", "IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning"],
+            [
+                nameof(MainViewModel.IsExclusiveCommandRunning),
+                nameof(MainViewModel.IsNoExclusiveCommandRunning),
+                nameof(MainViewModel.IsExclusiveCommandRunning),
+                nameof(MainViewModel.IsNoExclusiveCommandRunning)
+            ],
             viewModelChanges);
         Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
@@ -162,7 +173,7 @@ public sealed class ViewModelCommandsTests
         Assert.IsInstanceOfType<PersonalDataException>(Assert.ContainsSingle(exceptions));
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
-        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsFalse((bool?)command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetValue(command));
         Assert.IsTrue(command.CanExecute(null));
     }
 
@@ -185,7 +196,7 @@ public sealed class ViewModelCommandsTests
         Assert.IsInstanceOfType<IOException>(Assert.ContainsSingle(exceptions));
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
-        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsFalse((bool?)command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetValue(command));
         Assert.IsTrue(command.CanExecute(null));
         Assert.IsNull(fixture.Car(2).FfbSensPersonal.Gravel);
 

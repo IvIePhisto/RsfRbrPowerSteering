@@ -12,18 +12,16 @@ public sealed class AdjustmentsViewModelTests
     {
         AdjustmentsViewModel adjustments = new ViewModelFixture().ViewModel.Adjustments;
 
-        Assert.AreEqual(50, adjustments.WeightRatio);
-        Assert.AreEqual(50, adjustments.LockToLockRotationRatio);
-        Assert.AreEqual(100, adjustments.Fwd);
-        Assert.AreEqual(100, adjustments.Rwd);
-        Assert.AreEqual(100, adjustments.Awd);
-        Assert.AreEqual(100, adjustments.Gravel);
-        Assert.AreEqual(100, adjustments.Tarmac);
-        Assert.AreEqual(100, adjustments.Snow);
-        Assert.AreEqual(10, adjustments.MinimumDefault);
-        Assert.AreEqual(1000, adjustments.MaximumDefault);
-        Assert.AreEqual(0, adjustments.MinimumRatio);
-        Assert.AreEqual(100, adjustments.MaximumRatio);
+        Assert.AreEqual(AdjustmentsViewModel.WeightRatioDefault, adjustments.WeightRatio);
+        Assert.AreEqual(adjustments.MaximumRatio - AdjustmentsViewModel.WeightRatioDefault, adjustments.LockToLockRotationRatio);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Fwd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Rwd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Awd);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Gravel);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Tarmac);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Snow);
+        Assert.IsLessThan(adjustments.MaximumDefault, adjustments.MinimumDefault);
+        Assert.IsLessThan(adjustments.MaximumRatio, adjustments.MinimumRatio);
         Assert.IsNull(adjustments.PrimarySurface);
         Assert.IsTrue(adjustments.IsPrimarySurfaceNull);
         Assert.IsFalse(adjustments.IsPrimarySurfaceSet);
@@ -36,8 +34,12 @@ public sealed class AdjustmentsViewModelTests
         string rangeMessageDefault = adjustments.RangeMessageDefault;
         string rangeMessageRatio = adjustments.RangeMessageRatio;
 
-        Assert.AreEqual("Please enter a whole number between 10 and 1000.", rangeMessageDefault);
-        Assert.AreEqual("Please enter a whole number between 0 and 100.", rangeMessageRatio);
+        Assert.AreEqual(
+            string.Format(ViewModelTexts.RangeMessageFormat, adjustments.MinimumDefault, adjustments.MaximumDefault),
+            rangeMessageDefault);
+        Assert.AreEqual(
+            string.Format(ViewModelTexts.RangeMessageFormat, adjustments.MinimumRatio, adjustments.MaximumRatio),
+            rangeMessageRatio);
         Assert.AreSame(rangeMessageDefault, adjustments.RangeMessageDefault, "The message is cached.");
         Assert.AreSame(rangeMessageRatio, adjustments.RangeMessageRatio, "The message is cached.");
     }
@@ -48,43 +50,55 @@ public sealed class AdjustmentsViewModelTests
         AdjustmentsViewModel adjustments = new ViewModelFixture().ViewModel.Adjustments;
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(adjustments);
 
-        adjustments.WeightRatio = 150;
-        adjustments.WeightRatio = 100;
-        adjustments.Fwd = 5;
-        adjustments.Fwd = 10;
-        adjustments.Rwd = 2000;
-        adjustments.Rwd = 1000;
-        adjustments.Awd = 0;
-        adjustments.Awd = 10;
-        adjustments.Gravel = 1001;
-        adjustments.Gravel = 1000;
-        adjustments.Tarmac = 9;
-        adjustments.Tarmac = 10;
-        adjustments.Snow = 5000;
-        adjustments.Snow = 1000;
+        int minimum = adjustments.MinimumDefault;
+        int maximum = adjustments.MaximumDefault;
 
-        Assert.AreEqual(100, adjustments.WeightRatio);
-        Assert.AreEqual(0, adjustments.LockToLockRotationRatio);
-        Assert.AreEqual(10, adjustments.Fwd);
-        Assert.AreEqual(1000, adjustments.Rwd);
-        Assert.AreEqual(10, adjustments.Awd);
-        Assert.AreEqual(1000, adjustments.Gravel);
-        Assert.AreEqual(10, adjustments.Tarmac);
-        Assert.AreEqual(1000, adjustments.Snow);
+        adjustments.WeightRatio = adjustments.MaximumRatio + 50;
+        adjustments.WeightRatio = adjustments.MaximumRatio;
+        adjustments.Fwd = minimum - 5;
+        adjustments.Fwd = minimum;
+        adjustments.Rwd = maximum * 2;
+        adjustments.Rwd = maximum;
+        adjustments.Awd = 0;
+        adjustments.Awd = minimum;
+        adjustments.Gravel = maximum + 1;
+        adjustments.Gravel = maximum;
+        adjustments.Tarmac = minimum - 1;
+        adjustments.Tarmac = minimum;
+        adjustments.Snow = maximum * 5;
+        adjustments.Snow = maximum;
+
+        Assert.AreEqual(adjustments.MaximumRatio, adjustments.WeightRatio);
+        Assert.AreEqual(adjustments.MinimumRatio, adjustments.LockToLockRotationRatio);
+        Assert.AreEqual(minimum, adjustments.Fwd);
+        Assert.AreEqual(maximum, adjustments.Rwd);
+        Assert.AreEqual(minimum, adjustments.Awd);
+        Assert.AreEqual(maximum, adjustments.Gravel);
+        Assert.AreEqual(minimum, adjustments.Tarmac);
+        Assert.AreEqual(maximum, adjustments.Snow);
         Assert.AreSequenceEqual(
-            ["WeightRatio", "LockToLockRotationRatio", "Fwd", "Rwd", "Awd", "Gravel", "Tarmac", "Snow"],
+            [
+                nameof(AdjustmentsViewModel.WeightRatio),
+                nameof(AdjustmentsViewModel.LockToLockRotationRatio),
+                nameof(AdjustmentsViewModel.Fwd),
+                nameof(AdjustmentsViewModel.Rwd),
+                nameof(AdjustmentsViewModel.Awd),
+                nameof(AdjustmentsViewModel.Gravel),
+                nameof(AdjustmentsViewModel.Tarmac),
+                nameof(AdjustmentsViewModel.Snow)
+            ],
             changes);
 
         changes.Clear();
-        adjustments.LockToLockRotationRatio = 130;
+        adjustments.LockToLockRotationRatio = adjustments.MaximumRatio + 30;
 
-        Assert.AreEqual(0, adjustments.WeightRatio);
-        Assert.AreEqual(100, adjustments.LockToLockRotationRatio);
-        Assert.AreSequenceEqual(["WeightRatio", "LockToLockRotationRatio"], changes);
+        Assert.AreEqual(adjustments.MinimumRatio, adjustments.WeightRatio);
+        Assert.AreEqual(adjustments.MaximumRatio, adjustments.LockToLockRotationRatio);
+        Assert.AreSequenceEqual([nameof(AdjustmentsViewModel.WeightRatio), nameof(AdjustmentsViewModel.LockToLockRotationRatio)], changes);
 
         adjustments.LockToLockRotationRatio = 30;
 
-        Assert.AreEqual(70, adjustments.WeightRatio);
+        Assert.AreEqual(adjustments.MaximumRatio - 30, adjustments.WeightRatio, "Both ratios add up to the maximum.");
     }
 
     [TestMethod]
@@ -103,18 +117,18 @@ public sealed class AdjustmentsViewModelTests
         Assert.IsTrue(adjustments.IsPrimarySurfaceGravelOrNull);
         Assert.IsFalse(adjustments.IsPrimarySurfaceTarmacOrNull);
         Assert.IsFalse(adjustments.IsPrimarySurfaceSnowOrNull);
-        Assert.AreEqual(100, adjustments.Gravel, "The primary surface adjustment is reset.");
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Gravel, "The primary surface adjustment is reset.");
         Assert.AreSequenceEqual(
             [
-                "IsPrimarySurfaceSet",
-                "IsPrimarySurfaceNull",
-                "Gravel",
-                "IsPrimarySurfaceGravel",
-                "IsPrimarySurfaceGravelOrNull",
-                "IsPrimarySurfaceTarmac",
-                "IsPrimarySurfaceTarmacOrNull",
-                "IsPrimarySurfaceSnow",
-                "IsPrimarySurfaceSnowOrNull"
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceSet),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceNull),
+                nameof(AdjustmentsViewModel.Gravel),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceGravel),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceGravelOrNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmac),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmacOrNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceSnow),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceSnowOrNull)
             ],
             changes);
 
@@ -134,15 +148,15 @@ public sealed class AdjustmentsViewModelTests
         Assert.AreEqual(SurfaceKind.Tarmac, adjustments.PrimarySurface);
         Assert.IsTrue(adjustments.IsPrimarySurfaceTarmac);
         Assert.IsFalse(adjustments.IsPrimarySurfaceGravel);
-        Assert.AreEqual(100, adjustments.Tarmac);
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Tarmac);
         Assert.AreEqual(40, adjustments.Snow);
         Assert.AreSequenceEqual(
             [
-                "Tarmac",
-                "IsPrimarySurfaceGravel",
-                "IsPrimarySurfaceGravelOrNull",
-                "IsPrimarySurfaceTarmac",
-                "IsPrimarySurfaceTarmacOrNull"
+                nameof(AdjustmentsViewModel.Tarmac),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceGravel),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceGravelOrNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmac),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmacOrNull)
             ],
             changes);
 
@@ -150,17 +164,17 @@ public sealed class AdjustmentsViewModelTests
         adjustments.IsPrimarySurfaceNull = false;
 
         Assert.IsNull(adjustments.PrimarySurface, "Setting false still clears the surface.");
-        Assert.AreEqual(100, adjustments.Snow, "Clearing the primary surface resets all surface adjustments.");
+        Assert.AreEqual(AdjustmentsViewModel.AdjustmentDefault, adjustments.Snow, "Clearing the primary surface resets all surface adjustments.");
         Assert.AreSequenceEqual(
             [
-                "IsPrimarySurfaceNull",
-                "IsPrimarySurfaceSet",
-                "IsPrimarySurfaceGravelOrNull",
-                "IsPrimarySurfaceTarmacOrNull",
-                "IsPrimarySurfaceSnowOrNull",
-                "Snow",
-                "IsPrimarySurfaceTarmac",
-                "IsPrimarySurfaceTarmacOrNull"
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceSet),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceGravelOrNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmacOrNull),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceSnowOrNull),
+                nameof(AdjustmentsViewModel.Snow),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmac),
+                nameof(AdjustmentsViewModel.IsPrimarySurfaceTarmacOrNull)
             ],
             changes);
 

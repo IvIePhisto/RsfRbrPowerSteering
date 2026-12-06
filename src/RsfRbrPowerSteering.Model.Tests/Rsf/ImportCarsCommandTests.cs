@@ -8,6 +8,8 @@ namespace RsfRbrPowerSteering.Model.Tests.Rsf;
 [TestClass]
 public sealed class ImportCarsCommandTests
 {
+    public TestContext TestContext { get; set; }
+
     [TestCleanup]
     public void Cleanup() => TestWorkingDirectory.Clear();
 
@@ -17,7 +19,7 @@ public sealed class ImportCarsCommandTests
         // Arrange
         TestWorkingDirectory.CopyStandardData();
         var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
-        await File.WriteAllTextAsync(importFile.FullName, """{"10":{"Gravel":3333,"Tarmac":2222,"Snow":null}}""");
+        await File.WriteAllTextAsync(importFile.FullName, """{"10":{"Gravel":3333,"Tarmac":2222,"Snow":null}}""", TestContext.CancellationToken);
         var viewModel = new MainViewModel(new CommandManager(), new ConfirmingMessageService(importFile));
         await viewModel.LoadCarsAsync();
 

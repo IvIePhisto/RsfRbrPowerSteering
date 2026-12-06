@@ -6,6 +6,18 @@ public class RootSettings
 {
     public static readonly FileInfo SettingsFile = new($"{nameof(RsfRbrPowerSteering)}.json");
 
+    private static readonly JsonSerializerOptions LoadOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    private static readonly JsonSerializerOptions SaveOptions = new()
+    {
+        WriteIndented = true
+    };
+
     public static async Task<RootSettings?> LoadAsync()
     {
         try
@@ -16,14 +28,7 @@ public class RootSettings
             {
                 await using Stream stream = SettingsFile.OpenRead();
 
-                return await JsonSerializer.DeserializeAsync<RootSettings>(
-                    stream,
-                    new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true,
-                        ReadCommentHandling = JsonCommentHandling.Skip,
-                        AllowTrailingCommas = true
-                    });
+                return await JsonSerializer.DeserializeAsync<RootSettings>(stream, LoadOptions);
             }
 
             return null;
@@ -63,13 +68,7 @@ public class RootSettings
                 FileAccess.Write,
                 FileShare.None))
             {
-                await JsonSerializer.SerializeAsync(
-                    stream,
-                    this,
-                    new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
+                await JsonSerializer.SerializeAsync(stream, this, SaveOptions);
                 await stream.FlushAsync();
             }
 

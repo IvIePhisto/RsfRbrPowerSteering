@@ -6,8 +6,6 @@ namespace RsfRbrPowerSteering.Model.Tests.Rsf;
 [TestClass]
 public sealed class PersonalDataTests
 {
-    private const string NotLoadedMessage = "The personal data was not yet loaded.";
-
     private const string PersonalIni = """
         ; Rallysimfans - Car and stage specific personal options.
         [car10]
@@ -61,13 +59,13 @@ public sealed class PersonalDataTests
         // Act & Assert
         Assert.IsFalse(personalData.WasLoaded);
         Assert.AreEqual(
-            NotLoadedMessage,
+            ModelTexts.PersonalDataNotLoadedError,
             Assert.ThrowsExactly<InvalidOperationException>(() => personalData.GetCars().ToList()).Message);
         Assert.AreEqual(
-            NotLoadedMessage,
+            ModelTexts.PersonalDataNotLoadedError,
             Assert.ThrowsExactly<InvalidOperationException>(() => personalData.ApplyFfbSens([(10, new PersonalCarFfbSens())])).Message);
         Assert.AreEqual(
-            NotLoadedMessage,
+            ModelTexts.PersonalDataNotLoadedError,
             (await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => personalData.ExportCarsAsync(WorkingFile("export.json")))).Message);
         Assert.IsFalse(WorkingFile("export.json").Exists, "No export file must be created for unloaded data.");
     }
@@ -103,7 +101,7 @@ public sealed class PersonalDataTests
             .. PersonalIniCars,
             (0, new PersonalCarFfbSens { Gravel = 123 }, null)
         ];
-        CollectionAssert.AreEqual(
+        Assert.AreSequenceEqual(
             expected,
             cars,
             "Stage, non-numeric and zero-padded car sections are skipped; ordinary car IDs, including zero, remain readable.");
@@ -122,7 +120,7 @@ public sealed class PersonalDataTests
         // Act & Assert
         PersonalDataException exception = Assert.ThrowsExactly<PersonalDataException>(() => personalData.GetCars().ToList());
         FormatException innerException = Assert.IsInstanceOfType<FormatException>(exception.InnerException);
-        Assert.AreEqual($"Could not read car with ID 20: {innerException.Message}", exception.Message);
+        Assert.AreEqual(string.Format(ModelTexts.PersonalDataReadCarErrorExceptionFormat, 20, innerException.Message), exception.Message);
     }
 
     [TestMethod]
@@ -144,22 +142,21 @@ public sealed class PersonalDataTests
         // Assert
         var reloaded = new PersonalData();
         reloaded.ReadFile();
-        CollectionAssert.AreEqual(
-            new (int, PersonalCarFfbSens, int?)[]
-            {
-                (10, new PersonalCarFfbSens { Gravel = 1, Tarmac = 2, Snow = null }, 540),
-                (11, new PersonalCarFfbSens(), null),
-                (12, new PersonalCarFfbSens { Gravel = 3, Tarmac = null, Snow = 4 }, null)
-            },
-            reloaded.GetCars().ToList());
+        (int CarId, PersonalCarFfbSens FfbSens, int? LockToLockRotation)[] expected =
+        [
+            (10, new PersonalCarFfbSens { Gravel = 1, Tarmac = 2, Snow = null }, 540),
+            (11, new PersonalCarFfbSens(), null),
+            (12, new PersonalCarFfbSens { Gravel = 3, Tarmac = null, Snow = 4 }, null)
+        ];
+        Assert.AreSequenceEqual(expected, reloaded.GetCars().ToList());
 
         string[] lines = File.ReadAllLines(IniPath);
-        CollectionAssert.Contains(lines, "name=Škoda Fabia Rally2 evo", "Non-ASCII text must survive the UTF-8 round trip.");
-        CollectionAssert.Contains(lines, "forcefeedbacksensitivitygravel=1", "Values are written without spaces around '='.");
-        CollectionAssert.Contains(lines, "forcefeedbacksensitivitysnow=", "A null sensitivity is written as an empty value.");
-        CollectionAssert.Contains(lines, "[stage72]");
-        CollectionAssert.Contains(lines, "[cars]");
-        CollectionAssert.DoesNotContain(lines, "[car99]", "Cars missing in the personal file must not be added.");
+        Assert.Contains("name=Škoda Fabia Rally2 evo", lines, "Non-ASCII text must survive the UTF-8 round trip.");
+        Assert.Contains("forcefeedbacksensitivitygravel=1", lines, "Values are written without spaces around '='.");
+        Assert.Contains("forcefeedbacksensitivitysnow=", lines, "A null sensitivity is written as an empty value.");
+        Assert.Contains("[stage72]", lines);
+        Assert.Contains("[cars]", lines);
+        Assert.DoesNotContain("[car99]", lines, "Cars missing in the personal file must not be added.");
     }
 
     [TestMethod]
@@ -197,7 +194,7 @@ public sealed class PersonalDataTests
         PersonalDataException exception = await Assert.ThrowsExactlyAsync<PersonalDataException>(
             () => personalData.ExportCarsAsync(exportFile));
         DirectoryNotFoundException innerException = Assert.IsInstanceOfType<DirectoryNotFoundException>(exception.InnerException);
-        Assert.AreEqual($"Could not export cars: {innerException.Message}", exception.Message);
+        Assert.AreEqual(string.Format(ModelTexts.PersonalDataExportCarsErrorFormat, innerException.Message), exception.Message);
     }
 
     [TestMethod]
@@ -215,24 +212,22 @@ public sealed class PersonalDataTests
         await personalData.ImportCarsAsync(importFile);
 
         // Assert
-        CollectionAssert.AreEqual(
-            new (int, PersonalCarFfbSens, int?)[]
-            {
-                PersonalIniCars[0],
-                (11, new PersonalCarFfbSens { Gravel = 5, Tarmac = null, Snow = 7 }, null),
-                PersonalIniCars[2]
-            },
-            personalData.GetCars().ToList(),
-            "Only car 11 changes; unknown car 99 is ignored.");
+        (int CarId, PersonalCarFfbSens FfbSens, int? LockToLockRotation)[] expected =
+        [
+            PersonalIniCars[0],
+            (11, new PersonalCarFfbSens { Gravel = 5, Tarmac = null, Snow = 7 }, null),
+            PersonalIniCars[2]
+        ];
+        Assert.AreSequenceEqual(expected, personalData.GetCars().ToList(), "Only car 11 changes; unknown car 99 is ignored.");
         Assert.AreEqual(PersonalIni, File.ReadAllText(IniPath), "Importing must not write the personal file.");
     }
 
     [TestMethod]
-    [DataRow("The import file \"{0}\" does not exist.", null, null, DisplayName = "File does not exist")]
-    [DataRow("Could not import cars from \"{0}\": {1}", "{ not json", nameof(JsonException), DisplayName = "File is not valid JSON")]
-    [DataRow("The import file \"{0}\" contained no data.", "null", null, DisplayName = "File contains JSON null")]
+    [DataRow(nameof(ModelTexts.PersonalDataImportCarsNotFoundFormat), null, null, DisplayName = "File does not exist")]
+    [DataRow(nameof(ModelTexts.PersonalDataImportCarsErrorFormat), "{ not json", nameof(JsonException), DisplayName = "File is not valid JSON")]
+    [DataRow(nameof(ModelTexts.PersonalDataImportCarsNullFormat), "null", null, DisplayName = "File contains JSON null")]
     public async Task ImportCarsAsync_InvalidFile_ThrowsPersonalDataException(
-        string expectedMessageFormat,
+        string expectedMessageFormatName,
         string? content,
         string? expectedInnerExceptionTypeName)
     {
@@ -246,6 +241,9 @@ public sealed class PersonalDataTests
             File.WriteAllText(importFile.FullName, content);
         }
 
+        string expectedMessageFormat = ModelTexts.ResourceManager.GetString(expectedMessageFormatName, ModelTexts.Culture)
+            ?? throw new InvalidOperationException($"Missing resource {expectedMessageFormatName}.");
+
         // Act & Assert
         PersonalDataException exception = await Assert.ThrowsExactlyAsync<PersonalDataException>(
             () => personalData.ImportCarsAsync(importFile));
@@ -253,6 +251,6 @@ public sealed class PersonalDataTests
         Assert.AreEqual(
             string.Format(expectedMessageFormat, importFile.FullName, exception.InnerException?.Message),
             exception.Message);
-        CollectionAssert.AreEqual(PersonalIniCars, personalData.GetCars().ToList(), "A failed import must not change any car.");
+        Assert.AreSequenceEqual(PersonalIniCars, personalData.GetCars().ToList(), "A failed import must not change any car.");
     }
 }

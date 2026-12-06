@@ -7,7 +7,9 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class CarTemplateViewModel : NotifyDataErrorBase
 {
-    private const int FfbSensDefault = 300;
+    internal const int FfbSensDefault = 300;
+    internal const int WeightKgMinimum = 1;
+    internal const int WeightKgMaximum = 9999;
 
     private readonly MainViewModel _mainViewModel;
     private double _lockToLockRotationForSlider;
@@ -150,7 +152,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
 
         set
         {
-            RangeUtility.EnsureRange(ref value, 1, 9999);
+            RangeUtility.EnsureRange(ref value, WeightKgMinimum, WeightKgMaximum);
 
             if (_weightKg == value)
             {

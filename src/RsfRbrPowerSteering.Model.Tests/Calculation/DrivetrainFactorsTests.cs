@@ -15,7 +15,8 @@ public sealed class DrivetrainFactorsTests
         decimal[] indexed = [factors[Drivetrain.Fwd], factors[Drivetrain.Rwd], factors[Drivetrain.Awd]];
 
         // Assert
-        CollectionAssert.AreEqual(new[] { 0.9M, 1.1M, 1.25M }, indexed);
+        decimal[] expected = [0.9M, 1.1M, 1.25M];
+        Assert.AreSequenceEqual(expected, indexed);
         Assert.AreEqual(0.9M, factors.Fwd);
         Assert.AreEqual(1.1M, factors.Rwd);
         Assert.AreEqual(1.25M, factors.Awd);
@@ -26,9 +27,11 @@ public sealed class DrivetrainFactorsTests
     {
         // Arrange
         var factors = new DrivetrainFactors(1M, 1M, 1M);
+        var undefinedDrivetrain = (Drivetrain)42;
 
         // Act & Assert
-        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => factors[(Drivetrain)42]);
-        Assert.AreEqual($"Unexpected {typeof(Drivetrain)} value: 42", exception.Message);
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => factors[undefinedDrivetrain]);
+        Assert.Contains(typeof(Drivetrain).ToString(), exception.Message, "The message names the enum type.");
+        Assert.Contains(undefinedDrivetrain.ToString(), exception.Message, "The message names the undefined value.");
     }
 }

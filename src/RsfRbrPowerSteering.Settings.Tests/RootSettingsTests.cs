@@ -6,7 +6,7 @@ namespace RsfRbrPowerSteering.Settings.Tests;
 [TestClass]
 public sealed class RootSettingsTests
 {
-    private const string SettingsFileName = "RsfRbrPowerSteering.json";
+    public TestContext TestContext { get; set; }
 
     [TestInitialize]
     public void Initialize() => TestWorkingDirectory.Clear();
@@ -22,7 +22,7 @@ public sealed class RootSettingsTests
         // Arrange
         if (fileContent != null)
         {
-            await File.WriteAllTextAsync(SettingsFilePath, fileContent);
+            await File.WriteAllTextAsync(SettingsFilePath, fileContent, TestContext.CancellationToken);
             RootSettings.SettingsFile.Refresh();
         }
 
@@ -40,7 +40,7 @@ public sealed class RootSettingsTests
     {
         // Arrange
         Assert.IsNull(await RootSettings.LoadAsync(), "A missing settings file should load as null.");
-        await File.WriteAllTextAsync(SettingsFilePath, """{ "TargetCarId": 7 }""");
+        await File.WriteAllTextAsync(SettingsFilePath, """{ "TargetCarId": 7 }""", TestContext.CancellationToken);
 
         // Act
         RootSettings? createdSettings = await RootSettings.LoadAsync();
@@ -97,7 +97,7 @@ public sealed class RootSettingsTests
                 "secondarycar": {},
                 "unknownproperty": true,
             }
-            """);
+            """, TestContext.CancellationToken);
         RootSettings.SettingsFile.Refresh();
 
         // Act
@@ -132,7 +132,7 @@ public sealed class RootSettingsTests
     public async Task LoadAsync_InvalidJson_ThrowsSettingsExceptionWrappingJsonException(string fileContent)
     {
         // Arrange
-        await File.WriteAllTextAsync(SettingsFilePath, fileContent);
+        await File.WriteAllTextAsync(SettingsFilePath, fileContent, TestContext.CancellationToken);
         RootSettings.SettingsFile.Refresh();
 
         // Act
@@ -140,7 +140,7 @@ public sealed class RootSettingsTests
 
         // Assert
         Assert.IsInstanceOfType<JsonException>(exception.InnerException);
-        Assert.AreEqual($"Could not load settings: {exception.InnerException.Message}", exception.Message);
+        Assert.AreEqual(string.Format(SettingsTexts.RootSettingsLoadErrorFormat, exception.InnerException.Message), exception.Message);
     }
 
     [TestMethod]
@@ -151,7 +151,7 @@ public sealed class RootSettingsTests
         // Arrange
         if (previousFileExists)
         {
-            await File.WriteAllTextAsync(SettingsFilePath, new string(' ', 10_000) + "{}");
+            await File.WriteAllTextAsync(SettingsFilePath, new string(' ', 10_000) + "{}", TestContext.CancellationToken);
         }
 
         RootSettings.SettingsFile.Refresh();
@@ -176,7 +176,7 @@ public sealed class RootSettingsTests
         RootSettings? actual = await RootSettings.LoadAsync();
 
         // Assert
-        string json = (await File.ReadAllTextAsync(SettingsFilePath)).ReplaceLineEndings("\n");
+        string json = (await File.ReadAllTextAsync(SettingsFilePath, TestContext.CancellationToken)).ReplaceLineEndings("\n");
         Assert.StartsWith("{\n  \"", json, "Settings are written indented without leftovers of a previous file.");
         Assert.Contains("\n  \"IsDescriptionVisible\": true,", json);
         Assert.Contains("\"Drivetrain\": 1,", json, "Drivetrain is stored as number.");
@@ -200,7 +200,7 @@ public sealed class RootSettingsTests
     public async Task LoadAsyncAndSaveAsync_SettingsFileLocked_ThrowSettingsExceptionWrappingIOException()
     {
         // Arrange
-        await File.WriteAllTextAsync(SettingsFilePath, "{}");
+        await File.WriteAllTextAsync(SettingsFilePath, "{}", TestContext.CancellationToken);
         RootSettings.SettingsFile.Refresh();
 
         using (new FileStream(SettingsFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -211,16 +211,17 @@ public sealed class RootSettingsTests
 
             // Assert
             Assert.IsInstanceOfType<IOException>(loadException.InnerException);
-            Assert.AreEqual($"Could not load settings: {loadException.InnerException.Message}", loadException.Message);
+            Assert.AreEqual(string.Format(SettingsTexts.RootSettingsLoadErrorFormat, loadException.InnerException.Message), loadException.Message);
             Assert.IsTrue(saveException.InnerException is IOException or UnauthorizedAccessException);
-            Assert.AreEqual($"Could not save settings: {saveException.InnerException.Message}", saveException.Message);
+            Assert.AreEqual(string.Format(SettingsTexts.RootSettingsSaveErrorFormat, saveException.InnerException.Message), saveException.Message);
         }
 
-        Assert.AreEqual("{}", await File.ReadAllTextAsync(SettingsFilePath), "A failed save must not modify the settings file.");
-        CollectionAssert.AreEqual(
-            new[] { SettingsFilePath },
-            Directory.GetFiles(TestWorkingDirectory.Path),
-            "A failed save must remove its temporary file.");
+        Assert.AreEqual(
+            "{}",
+            await File.ReadAllTextAsync(SettingsFilePath, TestContext.CancellationToken),
+            "A failed save must not modify the settings file.");
+        string[] expectedFiles = [SettingsFilePath];
+        Assert.AreSequenceEqual(expectedFiles, Directory.GetFiles(TestWorkingDirectory.Path), "A failed save must remove its temporary file.");
     }
 
     [TestMethod]
@@ -236,11 +237,11 @@ public sealed class RootSettingsTests
 
         // Assert
         Assert.IsInstanceOfType<UnauthorizedAccessException>(exception.InnerException);
-        Assert.AreEqual($"Could not save settings: {exception.InnerException.Message}", exception.Message);
+        Assert.AreEqual(string.Format(SettingsTexts.RootSettingsSaveErrorFormat, exception.InnerException.Message), exception.Message);
         Assert.IsNull(loaded, "A directory is not treated as an existing settings file.");
     }
 
-    private static string SettingsFilePath => Path.Combine(TestWorkingDirectory.Path, SettingsFileName);
+    private static string SettingsFilePath => Path.Combine(TestWorkingDirectory.Path, RootSettings.SettingsFile.Name);
 
     private static void AssertCarSettings(CarSettings expected, CarSettings? actual)
     {

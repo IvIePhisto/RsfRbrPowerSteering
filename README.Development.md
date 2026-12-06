@@ -22,6 +22,8 @@ dotnet test .\src\RsfRbrPowerSteering.sln --blame-hang-timeout 2m
 
 The suites use isolated temporary RSF data and disable parallel tests within each assembly because the application uses process-wide working-directory and settings paths. The command above aborts a stalled test host; the test-only async command pump itself has no timeout.
 
+Tests must not duplicate production texts or constant values. Reference the production resource (for example `ViewModelTexts.RangeMessageFormat` formatted with the production bounds), constant (for example `CarFfbSens.MaximumSensitivity`, `AdjustmentsViewModel.AdjustmentDefault`) or `nameof` for property names, so a change in one place does not break several tests. Each production project exposes its internals to its own test project via `InternalsVisibleTo`; make a private constant `internal` rather than repeating its value. Literals remain appropriate for test input data, expected calculation results, and the external or persisted file formats (RSF INI and JSON files, the settings JSON) whose compatibility the tests protect.
+
 Calculation regressions preserve intermediate midpoint-to-even rounding, followed by drivetrain scaling with midpoint-away-from-zero rounding and clamping to 10–5000 before integer conversion. Extreme cache inputs in overflow tests exercise values accepted by the parser, not realistic vehicle specifications. Missing surface sensitivities remain unset. After a failed reload, scaling stays disabled until a successful retry rather than using stale calculations; resetting defaults does not bypass this guard.
 
 Imports update the exportable in-memory snapshot only after the personal INI write succeeds. A subsequent reload failure does not undo the saved import.
