@@ -112,7 +112,7 @@ public sealed class ViewModelCommandsTests
     }
 
     [TestMethod]
-    public async Task ExclusiveCommand_Exception_ResetsRunningFlagsAndRequestsRequeryBeforeSurfacing()
+    public void ExclusiveCommand_Exception_ResetsRunningFlagsAndRequestsRequeryBeforeSurfacing()
     {
         var fixture = new ViewModelFixture();
         ICommand command = fixture.ViewModel.Commands.Exit;
@@ -126,13 +126,9 @@ public sealed class ViewModelCommandsTests
         Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning)], commandChanges, "Setting IsRunning to the same value does not notify.");
         setIsRunning.Invoke(command, [false]);
         commandChanges.Clear();
-        await File.WriteAllTextAsync(RootSettings.SettingsFile.FullName, "{}", TestContext.CancellationToken);
 
-        using var lockedSettings = new FileStream(
-            RootSettings.SettingsFile.FullName,
-            FileMode.Open,
-            FileAccess.ReadWrite,
-            FileShare.None);
+        // A directory at the settings path makes saving fail on all platforms.
+        Directory.CreateDirectory(RootSettings.SettingsFile.FullName);
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(command);
 
