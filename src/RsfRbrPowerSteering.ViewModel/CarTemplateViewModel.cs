@@ -522,7 +522,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
     }
 
     public CalculationCar ToCalculationCar()
-        => new CalculationCar(
+        => new(
             LockToLockRotation,
             WeightKg,
             new CarFfbSens
@@ -565,16 +565,16 @@ public class CarTemplateViewModel : NotifyDataErrorBase
     }
 
     internal CarSettings ToSettings()
-        => new CarSettings
-            {
-                SelectedCarId = SelectedCarId,
-                Drivetrain = _drivetrain,
-                WeightKg = WeightKg,
-                LockToLockRotation = LockToLockRotation,
-                FfbSensGravel = FfbSensGravel,
-                FfbSensTarmac = FfbSensTarmac,
-                FfbSensSnow = FfbSensSnow
-            };
+        => new()
+        {
+            SelectedCarId = SelectedCarId,
+            Drivetrain = _drivetrain,
+            WeightKg = WeightKg,
+            LockToLockRotation = LockToLockRotation,
+            FfbSensGravel = FfbSensGravel,
+            FfbSensTarmac = FfbSensTarmac,
+            FfbSensSnow = FfbSensSnow
+        };
 
     internal void ResetToDefaults(int lockToLockRotation, int weightKg)
     {

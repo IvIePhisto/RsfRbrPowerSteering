@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.ViewModel.Interfaces;
+﻿using RsfRbrPowerSteering.ViewModel.Interfaces;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
 

@@ -11,9 +11,9 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class MainViewModel : NotifyPropertyChangedBase
 {
-    private PersonalData _personalData = new PersonalData();
+    private PersonalData _personalData = new();
     private readonly IMessageService _messageService;
-    IReadOnlyDictionary<int, CarInfo>? _carInfos;
+    private IReadOnlyDictionary<int, CarInfo>? _carInfos;
     private int _lockToLockRotationMinimum = 0;
     private int _lockToLockRotationMaximum = 0;
     private bool _isExclusiveCommandRunning;
@@ -163,10 +163,7 @@ public class MainViewModel : NotifyPropertyChangedBase
 
     public bool TargetCarIsUnselected
     {
-        get
-        {
-            return _targetCar == null;
-        }
+        get => _targetCar == null;
 
         set
         {
@@ -177,14 +174,14 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
     }
 
-    private readonly Dictionary<int, CarViewModel> _carsById = new Dictionary<int, CarViewModel>();
+    private readonly Dictionary<int, CarViewModel> _carsById = [];
     internal IReadOnlyDictionary<int, CarViewModel> CarsById => _carsById;
 
-    private readonly Dictionary<int, LockToLockRotationViewModel> _lockToLockRotationsByIntValue = new Dictionary<int, LockToLockRotationViewModel>();
+    private readonly Dictionary<int, LockToLockRotationViewModel> _lockToLockRotationsByIntValue = [];
     internal IReadOnlyDictionary<int, LockToLockRotationViewModel> LockToLockRotationsByIntValue => _lockToLockRotationsByIntValue;
 
-    public ObservableCollection<CarViewModel> Cars { get; } = new ObservableCollection<CarViewModel>();
-    public ObservableCollection<LockToLockRotationViewModel> LockToLockRotations { get; } = new ObservableCollection<LockToLockRotationViewModel>();
+    public ObservableCollection<CarViewModel> Cars { get; } = [];
+    public ObservableCollection<LockToLockRotationViewModel> LockToLockRotations { get; } = [];
     internal bool AreCarsLoaded => _isReCalcuationEnabled && _hasKnownPersonalCars;
     public AdjustmentsViewModel Adjustments { get; }
     public CarTemplateViewModel PrimaryTemplate { get; }
@@ -199,10 +196,9 @@ public class MainViewModel : NotifyPropertyChangedBase
         _carInfos = carInfos;
         _personalData.ReadFile();
         (int CarId, PersonalCarFfbSens FfbSens, int? PersonalRotation)[] personalCars =
-            _personalData.GetCars().ToArray();
-        var knownPersonalCars = personalCars
-            .Where(personalCar => carInfos.ContainsKey(personalCar.CarId))
-            .ToArray();
+            [.. _personalData.GetCars()];
+        (int CarId, PersonalCarFfbSens FfbSens, int? PersonalRotation)[] knownPersonalCars =
+            [.. personalCars.Where(personalCar => carInfos.ContainsKey(personalCar.CarId))];
 
         if (knownPersonalCars.Length == 0)
         {
@@ -458,20 +454,20 @@ public class MainViewModel : NotifyPropertyChangedBase
     internal async Task SaveSettingsAsync()
     {
         await new RootSettings
-            {
-                IsDescriptionVisible = IsDescriptionVisible,
-                TargetCarId = TargetCar?.Id,
-                PrimaryCar = PrimaryTemplate.ToSettings(),
-                SecondaryCar = SecondaryTemplate.ToSettings(),
-                PrimarySurface = Adjustments.PrimarySurface?.ToString() ?? string.Empty,
-                AdjustmentWeightRatio = Adjustments.WeightRatio,
-                AdjustmentGravel = Adjustments.Gravel,
-                AdjustmentTarmac = Adjustments.Tarmac,
-                AdjustmentSnow = Adjustments.Snow,
-                AdjustmentFwd = Adjustments.Fwd,
-                AdjustmentRwd = Adjustments.Rwd,
-                AdjustmentAwd = Adjustments.Awd
-            }
+        {
+            IsDescriptionVisible = IsDescriptionVisible,
+            TargetCarId = TargetCar?.Id,
+            PrimaryCar = PrimaryTemplate.ToSettings(),
+            SecondaryCar = SecondaryTemplate.ToSettings(),
+            PrimarySurface = Adjustments.PrimarySurface?.ToString() ?? string.Empty,
+            AdjustmentWeightRatio = Adjustments.WeightRatio,
+            AdjustmentGravel = Adjustments.Gravel,
+            AdjustmentTarmac = Adjustments.Tarmac,
+            AdjustmentSnow = Adjustments.Snow,
+            AdjustmentFwd = Adjustments.Fwd,
+            AdjustmentRwd = Adjustments.Rwd,
+            AdjustmentAwd = Adjustments.Awd
+        }
         .SaveAsync();
     }
 
@@ -514,7 +510,7 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
 
         _personalData.ReadFile();
-        Dictionary<int, int?> personalRotations = _personalData.GetCars()
+        var personalRotations = _personalData.GetCars()
             .ToDictionary(car => car.CarId, car => car.LockToLockRotation);
 
         CarInfo WithCurrentRotation(CarInfo car)
@@ -524,7 +520,7 @@ public class MainViewModel : NotifyPropertyChangedBase
 
         CalculationCar CurrentTemplate(CarTemplateViewModel template)
         {
-            CalculationCar calculationCar = template.ToCalculationCar();
+            var calculationCar = template.ToCalculationCar();
 
             return carInfosFromRsf.TryGetValue(template.SelectedCarId, out CarInfo selectedCar)
                 ? new CalculationCar(

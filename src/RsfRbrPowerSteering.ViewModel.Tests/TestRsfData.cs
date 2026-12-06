@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model;
+﻿using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 using System.Text;
@@ -52,12 +52,12 @@ internal static class TestRsfData
     {
         RsfFiles.CarsFile.Directory!.Create();
 
-        var carsJson = cars.Select(car => new Dictionary<string, string>
+        IEnumerable<Dictionary<string, string>> carsJson = cars.Select(car => new Dictionary<string, string>
         {
             ["id"] = $"{car.Id}",
             ["name"] = $"Car {car.Id}"
         });
-        var carsDataJson = cars.Select(car => new Dictionary<string, string>
+        IEnumerable<Dictionary<string, string>> carsDataJson = cars.Select(car => new Dictionary<string, string>
         {
             ["car_id"] = $"{car.Id}",
             ["drive_train"] = car.Drivetrain.ToString().ToUpperInvariant(),

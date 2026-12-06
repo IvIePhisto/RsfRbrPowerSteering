@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Settings;
+﻿using RsfRbrPowerSteering.Settings;
 using RsfRbrPowerSteering.ViewModel;
 using RsfRbrPowerSteering.ViewModel.Interfaces;
 

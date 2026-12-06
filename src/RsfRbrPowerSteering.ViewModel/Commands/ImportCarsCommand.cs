@@ -31,5 +31,5 @@ internal class ImportCarsCommand(
         }
 
         await MainViewModel.ImportCarsAsync(file);
-    }    
+    }
 }

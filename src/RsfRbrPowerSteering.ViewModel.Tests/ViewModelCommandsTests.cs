@@ -1,9 +1,9 @@
-using System.Windows.Input;
+﻿using RsfRbrPowerSteering.Model.Rsf;
+using RsfRbrPowerSteering.Settings;
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
-using RsfRbrPowerSteering.Model.Rsf;
-using RsfRbrPowerSteering.Settings;
+using System.Windows.Input;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
 
@@ -39,7 +39,7 @@ public sealed class ViewModelCommandsTests
         Assert.IsFalse(commands.SetPrimarySurfaceNull.CanExecute(null), "Requires a primary surface.");
         Assert.IsTrue(commands.ToggleDescriptionVisibility.CanExecute(null));
 
-        ViewModelFixture loadedFixture = ViewModelFixture.CreateLoaded();
+        var loadedFixture = ViewModelFixture.CreateLoaded();
         MainViewModel loadedViewModel = loadedFixture.ViewModel;
         loadedViewModel.Adjustments.IsPrimarySurfaceTarmac = true;
         loadedViewModel.PrimaryTemplate.FfbSensTarmac = null;
@@ -71,17 +71,19 @@ public sealed class ViewModelCommandsTests
     {
         var fixture = new ViewModelFixture();
         Commands.ViewModelCommands commands = fixture.ViewModel.Commands;
-        EventHandler handler = (_, _) => { };
+        static void Handler(object? sender, EventArgs e)
+        {
+        }
 
-        commands.ApplyScaling.CanExecuteChanged += handler;
-        commands.Exit.CanExecuteChanged += handler;
-        commands.ToggleDescriptionVisibility.CanExecuteChanged += handler;
+        commands.ApplyScaling.CanExecuteChanged += Handler;
+        commands.Exit.CanExecuteChanged += Handler;
+        commands.ToggleDescriptionVisibility.CanExecuteChanged += Handler;
 
-        Assert.AreSequenceEqual([handler, handler], fixture.CommandManager.RequerySuggestedHandlers);
+        Assert.AreSequenceEqual([Handler, Handler], fixture.CommandManager.RequerySuggestedHandlers);
 
-        commands.ApplyScaling.CanExecuteChanged -= handler;
-        commands.Exit.CanExecuteChanged -= handler;
-        commands.ToggleDescriptionVisibility.CanExecuteChanged -= handler;
+        commands.ApplyScaling.CanExecuteChanged -= Handler;
+        commands.Exit.CanExecuteChanged -= Handler;
+        commands.ToggleDescriptionVisibility.CanExecuteChanged -= Handler;
 
         Assert.IsEmpty(fixture.CommandManager.RequerySuggestedHandlers);
     }
@@ -144,12 +146,13 @@ public sealed class ViewModelCommandsTests
     [DataRow("{", DisplayName = "Malformed import JSON")]
     public void ImportCars_InvalidFile_PreservesDiskDataAndResetsRunningFlags(string? contents)
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
         if (contents != null)
         {
             File.WriteAllText(importFile.FullName, contents);
         }
+
         fixture.MessageService.ChosenFile = importFile;
         string iniBefore = TestRsfData.ReadPersonalIniText();
         ICommand command = fixture.ViewModel.Commands.ImportCars;
@@ -166,7 +169,7 @@ public sealed class ViewModelCommandsTests
     [TestMethod]
     public void ImportCars_PersonalIniWriteBlocked_PreservesDiskDataResetsFlagsAndAllowsRetry()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
         File.WriteAllText(importFile.FullName, """{"2":{"Gravel":111,"Tarmac":222,"Snow":333}}""");
         fixture.MessageService.ChosenFile = importFile;
@@ -189,9 +192,9 @@ public sealed class ViewModelCommandsTests
         var exportFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "after-failed-import.json"));
         fixture.MessageService.ChosenFile = exportFile;
         Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.ExportCars));
-        var exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
+        Dictionary<int, PersonalCarFfbSens>? exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
         Assert.IsNotNull(exported);
-        Assert.AreEqual(default(PersonalCarFfbSens), exported[2], "Export must not expose the unsaved import.");
+        Assert.AreEqual(default, exported[2], "Export must not expose the unsaved import.");
         Assert.AreEqual(TestRsfData.FfbSens(100, 200, 300), exported[1]);
 
         fixture.MessageService.ChosenFile = importFile;
@@ -203,7 +206,7 @@ public sealed class ViewModelCommandsTests
     [TestMethod]
     public void ImportCars_PersistedButReloadFails_ExportsPersistedValues()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
         File.WriteAllText(importFile.FullName, """{"2":{"Gravel":111,"Tarmac":222,"Snow":333}}""");
         fixture.MessageService.ChosenFile = importFile;
@@ -219,7 +222,7 @@ public sealed class ViewModelCommandsTests
         var exportFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "after-persisted-import.json"));
         fixture.MessageService.ChosenFile = exportFile;
         Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.ExportCars));
-        var exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
+        Dictionary<int, PersonalCarFfbSens>? exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
         Assert.IsNotNull(exported);
         Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), exported[2]);
     }

@@ -1,4 +1,4 @@
-[assembly: DoNotParallelize] // Tests share the process-wide working directory that RootSettings resolves against.
+﻿[assembly: DoNotParallelize] // Tests share the process-wide working directory that RootSettings resolves against.
 
 namespace RsfRbrPowerSteering.Settings.Tests;
 
@@ -17,6 +17,7 @@ public static class TestWorkingDirectory
         System.IO.Path.Combine(AppContext.BaseDirectory, "TestData", "standard", "RsfRbrPowerSteering.json");
 
     [AssemblyInitialize]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0060", Justification = "MSTest requires the TestContext parameter.")]
     public static void Initialize(TestContext context)
     {
         _originalDirectory = Environment.CurrentDirectory;

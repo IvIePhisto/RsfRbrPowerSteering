@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 
 namespace RsfRbrPowerSteering.Model.Tests.Rsf;
 
@@ -9,7 +9,7 @@ public sealed class CarInfoExtensionsTests
     public void ToPersonal_CarFfbSens_CopiesEverySurface()
     {
         // Arrange
-        var ffbSens = new CarFfbSens { Gravel = 2715, Tarmac = 3139,         Snow = 1500 };
+        var ffbSens = new CarFfbSens { Gravel = 2715, Tarmac = 3139, Snow = 1500 };
 
         // Act
         PersonalCarFfbSens personal = ffbSens.ToPersonal();
@@ -17,6 +17,6 @@ public sealed class CarInfoExtensionsTests
         // Assert
         Assert.AreEqual(2715, personal.Gravel);
         Assert.AreEqual(3139, personal.Tarmac);
-                Assert.AreEqual(1500, personal.Snow);
+        Assert.AreEqual(1500, personal.Snow);
     }
 }

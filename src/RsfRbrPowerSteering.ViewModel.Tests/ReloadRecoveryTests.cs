@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 using System.Text.Json;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
@@ -17,7 +17,7 @@ public sealed class ReloadRecoveryTests
         var fixture = new ViewModelFixture();
         MainViewModel viewModel = fixture.ViewModel;
 
-        var exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.Load));
+        Exception exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.Load));
         Assert.IsInstanceOfType<JsonException>(exception);
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
         Assert.IsTrue(viewModel.Commands.Load.CanExecute(null));
@@ -33,12 +33,12 @@ public sealed class ReloadRecoveryTests
     [TestMethod]
     public void ReloadCars_MalformedCache_DisablesScalingUntilSuccessfulReload()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
         File.WriteAllText(RsfFiles.CarsFile.FullName, "{");
 
-        var exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+        Exception exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
         Assert.IsInstanceOfType<JsonException>(exception);
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null));
@@ -54,7 +54,7 @@ public sealed class ReloadRecoveryTests
     [TestMethod]
     public void ReloadCars_AfterNoKnownPersonalCars_RecoversScalingAndUpdatedValues()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(99, 100, 100, 100));
 
@@ -83,7 +83,7 @@ public sealed class ReloadRecoveryTests
         MainViewModel viewModel = fixture.ViewModel;
 
         Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.Load));
-        Assert.AreSequenceEqual(["No personal cars were found in the current RSF data."], fixture.MessageService.Errors);
+        Assert.AreSequenceEqual(["No cars were found in the RSF personal settings file. Make sure you have driven cars before using this application."], fixture.MessageService.Errors);
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
 
         TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(1, 100, 200, 300));

@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model;
+﻿using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 using System.ComponentModel;
@@ -97,7 +97,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void TargetCar_Changed_UpdatesSelectionFlagsAndNotifiesOnlyOnChange()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(viewModel);
 
@@ -248,7 +248,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void Exit_AfterChanges_SavesSettingsThatAreRestoredByNextLoad()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
         viewModel.SecondaryTemplate.SelectedCarId = 3;
@@ -327,7 +327,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ReCalculate_AdjustmentsAndTemplatesChanged_UpdatesCalculatedFfbSens()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.Adjustments.WeightRatio = 0;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
@@ -408,7 +408,7 @@ public sealed class MainViewModelTests
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
         viewModel.SecondaryTemplate.SelectedCarId = 3;
-        var sensitivityAtRsfRotation = (
+        (int? Gravel, int? Tarmac, int? Snow) sensitivityAtRsfRotation = (
             fixture.Car(6).FfbSensCalculated.Gravel,
             fixture.Car(6).FfbSensCalculated.Tarmac,
             fixture.Car(6).FfbSensCalculated.Snow);
@@ -431,7 +431,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ReloadCars_RemovedPersonalRotationOverride_RevertsSelectedCarToRsfRotation()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 6;
         Assert.AreEqual(360, viewModel.PrimaryTemplate.LockToLockRotation);
@@ -453,7 +453,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void SelectedCarsRotationComboAndDrivetrainChanges_RecalculateSensitivities()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         FfbSensViewModel car2 = fixture.Car(2).FfbSensCalculated;
         Assert.AreEqual(300, car2.Gravel);
@@ -475,7 +475,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ReloadCars_PersonalCarsChanged_SynchronizesCarsRotationsAndSelectedTemplates()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 2;
         viewModel.SecondaryTemplate.SelectedCarId = 1;
@@ -506,6 +506,7 @@ public sealed class MainViewModelTests
         {
             Assert.AreSame(rotation, rotationsByValue[rotation.IntValue]);
         }
+
         Assert.AreEqual(400, viewModel.LockToLockRotationMinimumForComboBox);
         Assert.AreEqual(900, viewModel.LockToLockRotationMaximumForComboBox);
         Assert.AreEqual(1, rotationsChangedCount);
@@ -523,7 +524,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ReloadCars_NoKnownPersonalCars_ShowsLocalizedErrorAndResetsCommandStateWithoutWriting()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         var reloadCommand = (INotifyPropertyChanged)viewModel.Commands.ReloadCars;
         List<string?> commandChanges = ViewModelFixture.RecordPropertyChanges(reloadCommand);
@@ -533,7 +534,7 @@ public sealed class MainViewModelTests
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(viewModel.Commands.ReloadCars);
 
         Assert.IsEmpty(exceptions);
-        Assert.AreSequenceEqual(["No personal cars were found in the current RSF data."], fixture.MessageService.Errors);
+        Assert.AreSequenceEqual(["No cars were found in the RSF personal settings file. Make sure you have driven cars before using this application."], fixture.MessageService.Errors);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
@@ -584,7 +585,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ResetToDefaults_Loaded_UsesLightestAndHeaviestCarsAndRotationRangeAndRecalculates()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 3;
         viewModel.SecondaryTemplate.SelectedCarId = 1;
@@ -608,7 +609,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ApplyScaling_NoTargetCarConfirmed_WritesCalculatedFfbSensForAllPersonalCars()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.Adjustments.WeightRatio = 0;
         viewModel.Adjustments.Rwd = 50;
@@ -644,7 +645,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ApplyScaling_TargetCarConfirmed_WritesCalculatedFfbSensOnlyForTargetCar()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.Adjustments.WeightRatio = 0;
         viewModel.Adjustments.Rwd = 50;
@@ -667,7 +668,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ApplyScaling_TargetCarNoLongerKnownToRsf_ShowsLocalizedErrorAndAbortsWithoutWriting()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.TargetCar = fixture.Car(2);
         string iniBefore = TestRsfData.ReadPersonalIniText();
@@ -678,7 +679,7 @@ public sealed class MainViewModelTests
         Assert.IsEmpty(exceptions);
         Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
         Assert.AreSequenceEqual(
-            ["The selected target car is no longer available in the current RSF data."],
+            ["The selected target car is no longer available in the RSF personal settings file. Drive it in RSF RBR to make it available again."],
             fixture.MessageService.Errors);
         Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
@@ -687,7 +688,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ClearFfbSens_Confirmed_ClearsAllPersonalSensitivitiesAndInvalidatesTemplates()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
 
@@ -713,7 +714,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ExportCars_FileChosen_WritesPersonalSensitivitiesOfAllCarSections()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         var exportFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "export.json"));
         fixture.MessageService.ChosenFile = exportFile;
 
@@ -739,7 +740,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void ImportCars_FileChosenAndConfirmed_AppliesSensitivitiesOfExistingCarSections()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
         File.WriteAllText(
             importFile.FullName,
@@ -767,7 +768,7 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void FileCommands_CanceledOrDeclined_DoNotChangePersonalData()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         string iniBefore = TestRsfData.ReadPersonalIniText();
         fixture.MessageService.Answer = false;

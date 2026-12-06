@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 using System.Text.Json;
 
 namespace RsfRbrPowerSteering.Model.Tests;
@@ -14,12 +14,12 @@ internal static class TestCars
     {
         RsfFiles.CarsFile.Directory!.Create();
 
-        var carsJson = cars.Select(car => new Dictionary<string, string>
+        IEnumerable<Dictionary<string, string>> carsJson = cars.Select(car => new Dictionary<string, string>
         {
             ["id"] = $"{car.Id}",
             ["name"] = $"Car {car.Id}"
         });
-        var carsDataJson = cars.Select(car => new Dictionary<string, string>
+        IEnumerable<Dictionary<string, string>> carsDataJson = cars.Select(car => new Dictionary<string, string>
         {
             ["car_id"] = $"{car.Id}",
             ["drive_train"] = car.Drivetrain.ToString().ToUpperInvariant(),
@@ -32,6 +32,6 @@ internal static class TestCars
 
         IReadOnlyDictionary<int, CarInfo> carInfos = await CarInfo.ReadCarsAsync();
 
-        return cars.Select(car => carInfos[car.Id]).ToList();
+        return [.. cars.Select(car => carInfos[car.Id])];
     }
 }

@@ -6,7 +6,7 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class NotifyDataErrorBase : NotifyPropertyChangedBase, INotifyDataErrorInfo
 {
-    private readonly Dictionary<string, string> _propertyErrors = new();
+    private readonly Dictionary<string, string> _propertyErrors = [];
 
     public bool HasErrors => _propertyErrors.Count > 0;
 

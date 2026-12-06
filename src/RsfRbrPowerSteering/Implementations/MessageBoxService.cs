@@ -8,7 +8,7 @@ using System.Windows;
 
 namespace RsfRbrPowerSteering.Implementations;
 
-internal class MessageBoxService : IMessageService
+internal class MessageBoxService(Window owner) : IMessageService
 {
     public static void ShowMissingFilesError(params string[] missingFilePaths)
         => ShowError(string.Format(
@@ -19,12 +19,7 @@ internal class MessageBoxService : IMessageService
     public static void ShowError(string message)
         => MessageBox.Show(message, ViewTexts.WindowTitle, MessageBoxButton.OK, MessageBoxImage.Error);
 
-    private readonly Window _owner;
-
-    public MessageBoxService(Window owner)
-    {
-        _owner = owner;
-    }
+    private readonly Window _owner = owner;
 
     public void ShowErrorMessage(string message)
         => MessageBox.Show(_owner, message, ViewTexts.WindowTitle, MessageBoxButton.OK, MessageBoxImage.Error);

@@ -2,7 +2,7 @@
 
 public static class CalculationUtility
 {
-    private struct FfbSensCalculationParameters
+    private readonly struct FfbSensCalculationParameters
     {
         private readonly struct Parameters
         {
@@ -27,7 +27,6 @@ public static class CalculationUtility
 
             public decimal? Factor { get; }
             public decimal? Offset { get; }
-
 
             public decimal? Calculate(decimal value)
                 => Factor.HasValue && Offset.HasValue
@@ -96,7 +95,7 @@ public static class CalculationUtility
 
         public CarFfbSens Calculate(int lockToLockRotation, int weightKg, decimal weightRatio, decimal drivetrainFactor)
         {
-            int? calculateForSurface(Parameters parametersLockToLockRotation, Parameters parametersWeightKg)
+            int? CalculateForSurface(Parameters parametersLockToLockRotation, Parameters parametersWeightKg)
             {
                 decimal? ffbSens;
                 if (weightRatio == 0)
@@ -120,9 +119,9 @@ public static class CalculationUtility
 
             return new CarFfbSens
             {
-                Gravel = calculateForSurface(ParametersLockToLockRotationGravel, ParametersWeightKgGravel),
-                Tarmac = calculateForSurface(ParametersLockToLockRotationTarmac, ParametersWeightKgTarmac),
-                Snow = calculateForSurface(ParametersLockToLockRotationSnow, ParametersWeightKgSnow)
+                Gravel = CalculateForSurface(ParametersLockToLockRotationGravel, ParametersWeightKgGravel),
+                Tarmac = CalculateForSurface(ParametersLockToLockRotationTarmac, ParametersWeightKgTarmac),
+                Snow = CalculateForSurface(ParametersLockToLockRotationSnow, ParametersWeightKgSnow)
             };
         }
     };

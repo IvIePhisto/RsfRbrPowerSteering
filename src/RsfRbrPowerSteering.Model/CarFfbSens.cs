@@ -25,7 +25,7 @@ public struct CarFfbSens
     }
 
     public CarFfbSens Normalize(decimal factor)
-        => new CarFfbSens
+        => new()
         {
             Gravel = ScaleAndRoundFfbSens(Gravel, factor),
             Tarmac = ScaleAndRoundFfbSens(Tarmac, factor),

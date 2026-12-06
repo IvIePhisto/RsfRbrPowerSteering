@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model;
+﻿using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.Model.Calculation;
 using RsfRbrPowerSteering.Settings;
 
@@ -14,7 +14,7 @@ public sealed class CarTemplateViewModelTests
     [TestMethod]
     public void SelectedCarId_CarsSelected_CopiesCarValuesAndNotifiesOnlyChangedProperties()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(template);
 
@@ -84,7 +84,7 @@ public sealed class CarTemplateViewModelTests
     [TestMethod]
     public void WeightAndRotation_Edited_ResetSelectionAndSynchronizeSliderAndComboBox()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
         template.SelectedCarId = 1;
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(template);
@@ -143,7 +143,7 @@ public sealed class CarTemplateViewModelTests
     [TestMethod]
     public void Rotation_OffListValues_SnapToNearestAvailableAndEmptyListPreservesInput()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
 
         template.LockToLockRotation = 650;
@@ -153,7 +153,7 @@ public sealed class CarTemplateViewModelTests
         template.LockToLockRotationForSlider = 650;
         Assert.AreEqual(720, template.LockToLockRotation);
 
-        var unloadedTemplate = new ViewModelFixture().ViewModel.PrimaryTemplate;
+        CarTemplateViewModel unloadedTemplate = new ViewModelFixture().ViewModel.PrimaryTemplate;
         unloadedTemplate.LockToLockRotation = 650;
         Assert.AreEqual(650, unloadedTemplate.LockToLockRotation);
         unloadedTemplate.LockToLockRotationForSlider = 650.5;
@@ -163,7 +163,7 @@ public sealed class CarTemplateViewModelTests
     [TestMethod]
     public void Drivetrain_FlagsSet_AreMutuallyExclusiveAndResetSelection()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
         template.SelectedCarId = 1;
         List<string?> changes = ViewModelFixture.RecordPropertyChanges(template);
@@ -293,7 +293,7 @@ public sealed class CarTemplateViewModelTests
     [DataRow((Drivetrain)99, Drivetrain.Fwd)]
     public void ApplySettings_NoSelectedCar_AppliesTemplateValues(Drivetrain drivetrain, Drivetrain expectedDrivetrain)
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.SecondaryTemplate;
         template.SelectedCarId = 3;
 
@@ -308,7 +308,7 @@ public sealed class CarTemplateViewModelTests
             FfbSensSnow = 130
         });
 
-        CalculationCar calculationCar = template.ToCalculationCar();
+        var calculationCar = template.ToCalculationCar();
         Assert.AreEqual(0, template.SelectedCarId);
         Assert.AreEqual(expectedDrivetrain, calculationCar.Drivetrain);
         Assert.AreEqual(expectedDrivetrain == Drivetrain.Fwd, template.IsDrivetrainFwd);
@@ -323,7 +323,7 @@ public sealed class CarTemplateViewModelTests
     [TestMethod]
     public void SelectedCarId_UnknownValue_FallsBackToDefaultWithoutChangingTemplateValues()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         CarTemplateViewModel template = fixture.ViewModel.PrimaryTemplate;
         template.SelectedCarId = 1;
         int weightKg = template.WeightKg;

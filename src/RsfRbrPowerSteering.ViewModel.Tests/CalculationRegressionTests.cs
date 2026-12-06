@@ -1,4 +1,5 @@
-using RsfRbrPowerSteering.Model;
+﻿using RsfRbrPowerSteering.Model;
+using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
@@ -59,7 +60,7 @@ public sealed class CalculationRegressionTests
     [TestMethod]
     public void TemplateDrivetrain_Changed_RecalculatesGravelWithNewFactor()
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
         viewModel.SecondaryTemplate.SelectedCarId = 3;
@@ -124,7 +125,7 @@ public sealed class CalculationRegressionTests
     public void ApplyScaling_TemplateRotationChanged_UsesFreshSelectionButPreservesCustomInputs(
         int changedCarId, bool personalOverride, bool customTemplate, int expectedGravel)
     {
-        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.Adjustments.WeightRatio = 0;
         viewModel.PrimaryTemplate.SelectedCarId = 1;
@@ -137,6 +138,7 @@ public sealed class CalculationRegressionTests
         {
             changedTemplate.LockToLockRotation = 360;
         }
+
         Assert.AreEqual(customTemplate ? 0 : changedCarId, changedTemplate.SelectedCarId);
 
         if (personalOverride)
@@ -158,7 +160,7 @@ public sealed class CalculationRegressionTests
 
         Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ApplyScaling));
 
-        var saved = TestRsfData.ReadPersonalFfbSens();
+        IReadOnlyDictionary<int, PersonalCarFfbSens> saved = TestRsfData.ReadPersonalFfbSens();
         Assert.AreEqual(expectedGravel, saved[2].Gravel);
         Assert.AreEqual(100, saved[1].Gravel, "Applying to the target does not overwrite the template car's saved values.");
         Assert.AreEqual(500, saved[3].Gravel);
@@ -197,6 +199,7 @@ public sealed class CalculationRegressionTests
                 }
             });
         }
+
         var fixture = new ViewModelFixture();
 
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(fixture.ViewModel.Commands.Load);

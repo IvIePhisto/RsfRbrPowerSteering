@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 using System.Text.Json;
 
 namespace RsfRbrPowerSteering.Model.Tests.Rsf;

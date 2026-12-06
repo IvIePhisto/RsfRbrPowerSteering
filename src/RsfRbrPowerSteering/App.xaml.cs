@@ -18,7 +18,7 @@ public partial class App : Application
     {
         if (!RsfFiles.Check(out IReadOnlyList<string> missingFilePaths))
         {
-            MessageBoxService.ShowMissingFilesError(missingFilePaths.ToArray());
+            MessageBoxService.ShowMissingFilesError([.. missingFilePaths]);
             Shutdown();
 
             return;
@@ -44,7 +44,7 @@ public partial class App : Application
     {
         try
         {
-            using var exceptionZipArchiveFileStream = File.Create($@".\{nameof(RsfRbrPowerSteering)} Exception.zip");
+            using FileStream exceptionZipArchiveFileStream = File.Create($@".\{nameof(RsfRbrPowerSteering)} Exception.zip");
             using var execeptionZipArchive = new ZipArchive(exceptionZipArchiveFileStream, ZipArchiveMode.Create);
 
             async Task CreateExceptionEntryAsync(Exception entryException, string fileName)
@@ -68,7 +68,8 @@ public partial class App : Application
                     {
                         ZipArchiveEntry entry = execeptionZipArchive.CreateEntryFromFile(file.FullName, entryName);
                     }
-                    catch (Exception ex) {
+                    catch (Exception ex)
+                    {
                         await CreateExceptionEntryAsync(ex, $"{entryName}.Exception.txt");
                     }
                 }

@@ -1,4 +1,4 @@
-namespace RsfRbrPowerSteering.ViewModel.Tests;
+﻿namespace RsfRbrPowerSteering.ViewModel.Tests;
 
 [TestClass]
 public sealed class AdjustmentsViewModelTests

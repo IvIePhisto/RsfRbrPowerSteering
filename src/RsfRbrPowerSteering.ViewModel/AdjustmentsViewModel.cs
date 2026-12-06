@@ -28,12 +28,10 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
     public int MaximumRatio { get; } = 100;
 
     public string RangeMessageDefault
-        => _validationMessageDefault
-            ?? (_validationMessageDefault = string.Format(ViewModelTexts.RangeMessageFormat, MinimumDefault, MaximumDefault));
+        => _validationMessageDefault ??= string.Format(ViewModelTexts.RangeMessageFormat, MinimumDefault, MaximumDefault);
 
     public string RangeMessageRatio
-        => _validationMessageWeight
-            ?? (_validationMessageWeight = string.Format(ViewModelTexts.RangeMessageFormat, MinimumRatio, MaximumRatio));
+        => _validationMessageWeight ??= string.Format(ViewModelTexts.RangeMessageFormat, MinimumRatio, MaximumRatio);
 
     public int WeightRatio
     {
@@ -275,7 +273,6 @@ public class AdjustmentsViewModel : NotifyPropertyChangedBase
             _mainViewModel.ReCalculate();
         }
     }
-
 
     public int Tarmac
     {

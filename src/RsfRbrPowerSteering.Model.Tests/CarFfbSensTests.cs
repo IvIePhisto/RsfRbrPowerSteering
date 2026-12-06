@@ -1,4 +1,4 @@
-namespace RsfRbrPowerSteering.Model.Tests;
+﻿namespace RsfRbrPowerSteering.Model.Tests;
 
 [TestClass]
 public sealed class CarFfbSensTests

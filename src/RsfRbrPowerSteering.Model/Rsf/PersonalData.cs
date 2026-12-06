@@ -1,5 +1,5 @@
-﻿using IniParser.Model;
-using IniParser;
+﻿using IniParser;
+using IniParser.Model;
 using System.Text;
 using System.Text.Json;
 
@@ -109,7 +109,7 @@ public class PersonalData
 
             void SetFfbSens(string surface, int? ffbSens)
                 => section[$"forcefeedbacksensitivity{surface}"] = $"{ffbSens:d}";
-            
+
             SetFfbSens("gravel", carFfbSens.Gravel);
             SetFfbSens("tarmac", carFfbSens.Tarmac);
             SetFfbSens("snow", carFfbSens.Snow);
@@ -118,7 +118,7 @@ public class PersonalData
 
     public async Task ExportCarsAsync(FileInfo file)
     {
-        Dictionary<int, PersonalCarFfbSens> carIdToFfbSens = GetCars()
+        var carIdToFfbSens = GetCars()
             .ToDictionary(car => car.CarId, car => car.FfbSens);
 
         try

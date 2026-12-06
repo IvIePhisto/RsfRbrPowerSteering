@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.ViewModel;
 using RsfRbrPowerSteering.ViewModel.Commands;
 using RsfRbrPowerSteering.ViewModel.Interfaces;
@@ -23,14 +23,14 @@ public sealed class ImportCarsCommandTests
 
         var onDisk = new PersonalData();
         onDisk.ReadFile();
-        var otherCar = onDisk.GetCars().Single(car => car.CarId == 102);
+        (int otherCarId, PersonalCarFfbSens otherCarFfbSens, _) = onDisk.GetCars().Single(car => car.CarId == 102);
         var updatedOtherCar = new PersonalCarFfbSens
         {
             Gravel = 4321,
-            Tarmac = otherCar.FfbSens.Tarmac,
-            Snow = otherCar.FfbSens.Snow
+            Tarmac = otherCarFfbSens.Tarmac,
+            Snow = otherCarFfbSens.Snow
         };
-        onDisk.ApplyFfbSens([(otherCar.CarId, updatedOtherCar)]);
+        onDisk.ApplyFfbSens([(otherCarId, updatedOtherCar)]);
         onDisk.WriteFile();
 
         // Act
@@ -41,14 +41,14 @@ public sealed class ImportCarsCommandTests
         onDisk.ReadFile();
         var savedCars = onDisk.GetCars().ToDictionary(car => car.CarId, car => car.FfbSens);
         (int? Gravel, int? Tarmac, int? Snow) expected = (3333, 2222, null);
-        var imported = savedCars[10];
+        PersonalCarFfbSens imported = savedCars[10];
         Assert.AreEqual(expected, (imported.Gravel, imported.Tarmac, imported.Snow), "Imported car on disk.");
 
-        var untouched = savedCars[otherCar.CarId];
+        PersonalCarFfbSens untouched = savedCars[otherCarId];
         Assert.AreEqual((updatedOtherCar.Gravel, updatedOtherCar.Tarmac, updatedOtherCar.Snow),
             (untouched.Gravel, untouched.Tarmac, untouched.Snow), "Unrelated car on disk.");
 
-        var displayed = viewModel.Cars.Single(car => car.Id == 10).FfbSensPersonal;
+        FfbSensViewModel displayed = viewModel.Cars.Single(car => car.Id == 10).FfbSensPersonal;
         Assert.AreEqual(expected, (displayed.Gravel, displayed.Tarmac, displayed.Snow), "Imported car in the refreshed view.");
     }
 

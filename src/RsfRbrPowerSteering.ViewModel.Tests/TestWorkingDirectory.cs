@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Rsf;
+﻿using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 
 [assembly: DoNotParallelize] // Tests share the process-wide working directory that RsfFiles and RootSettings resolve against.
@@ -18,6 +18,7 @@ public static class TestWorkingDirectory
     public static string Path { get; private set; } = string.Empty;
 
     [AssemblyInitialize]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0060", Justification = "MSTest requires the TestContext parameter.")]
     public static void Initialize(TestContext context)
     {
         _originalDirectory = Environment.CurrentDirectory;

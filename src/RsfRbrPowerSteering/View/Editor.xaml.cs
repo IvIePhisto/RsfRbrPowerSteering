@@ -22,10 +22,12 @@ public partial class Editor : UserControl
     {
         if (DataContext is MainViewModel viewModel)
         {
-            LockToLockRotationsForSlider = new DoubleCollection(
-                    viewModel.LockToLockRotations
-                        .Select(r => r.DoubleValue)
-                        .Order());
+            LockToLockRotationsForSlider =
+            [
+                .. viewModel.LockToLockRotations
+                    .Select(r => r.DoubleValue)
+                    .Order()
+            ];
         }
     }
 
@@ -50,9 +52,7 @@ public partial class Editor : UserControl
 
     private void Ratio_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        var mainViewModel = DataContext as MainViewModel;
-
-        if (mainViewModel == null)
+        if (DataContext is not MainViewModel mainViewModel)
         {
             return;
         }
@@ -73,16 +73,12 @@ public partial class Editor : UserControl
 
     private void TargetCar_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var mainViewModel = DataContext as MainViewModel;
-
-        if (mainViewModel == null || mainViewModel.TargetCar == null)
+        if (DataContext is not MainViewModel mainViewModel || mainViewModel.TargetCar == null)
         {
             return;
         }
 
-        var mainWindow = Application.Current.MainWindow as MainWindow;
-
-        if (mainWindow == null)
+        if (Application.Current.MainWindow is not MainWindow mainWindow)
         {
             return;
         }

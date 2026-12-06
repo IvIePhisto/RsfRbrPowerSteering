@@ -1,4 +1,4 @@
-using RsfRbrPowerSteering.Model.Calculation;
+﻿using RsfRbrPowerSteering.Model.Calculation;
 
 namespace RsfRbrPowerSteering.Model.Tests.Calculation;
 
