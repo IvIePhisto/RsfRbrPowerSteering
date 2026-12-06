@@ -247,7 +247,7 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
-    public void SaveSettings_AfterChanges_SavesSettingsThatAreRestoredByNextLoad()
+    public void HandleShutdown_AfterChanges_SavesSettingsThatAreRestoredByNextLoadAndDoesNotOverwrite()
     {
         var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
@@ -263,9 +263,17 @@ public sealed class MainViewModelTests
         viewModel.TargetCar = fixture.Car(2);
         viewModel.IsDescriptionVisible = false;
 
-        viewModel.SaveSettings();
-
+        bool firstCallHandled = viewModel.HandleShutdown();
         string settingsJson = File.ReadAllText(RootSettings.SettingsFile.FullName);
+
+        viewModel.IsDescriptionVisible = true;
+        bool secondCallHandled = viewModel.HandleShutdown();
+        string settingsJsonAfterSecondCall = File.ReadAllText(RootSettings.SettingsFile.FullName);
+
+        Assert.IsTrue(firstCallHandled, "The first shutdown-save attempts to persist settings.");
+        Assert.IsFalse(secondCallHandled, "The second shutdown-save call is ignored.");
+        Assert.AreEqual(settingsJson, settingsJsonAfterSecondCall, "A second shutdown-save call must not persist later changes.");
+
         RootSettings? settings = JsonSerializer.Deserialize<RootSettings>(settingsJson);
         Assert.IsNotNull(settings);
         Assert.IsFalse(settings.IsDescriptionVisible);
@@ -327,22 +335,16 @@ public sealed class MainViewModelTests
     [TestMethod]
     public void HandleShutdown_SaveFails_SwallowsExceptionReturnsTrueOnceAndDoesNotRetry()
     {
-        var viewModel = new ViewModelFixture().ViewModel;
+        var fixture = ViewModelFixture.CreateLoaded();
+        MainViewModel viewModel = fixture.ViewModel;
         Directory.CreateDirectory(RootSettings.SettingsFile.FullName);
 
-        typeof(MainViewModel)
-            .GetField("_settingsInitializationCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(viewModel, 1);
-
         bool firstCallHandled = viewModel.HandleShutdown();
-        Directory.Delete(RootSettings.SettingsFile.FullName);
         bool secondCallHandled = viewModel.HandleShutdown();
 
         Assert.IsTrue(firstCallHandled, "The first call attempts to save, even if saving fails.");
         Assert.IsFalse(secondCallHandled, "Later calls must not retry saving.");
-        Assert.IsFalse(
-            File.Exists(RootSettings.SettingsFile.FullName),
-            "Shutdown must be handled only once, even when the first save fails.");
+        Assert.IsTrue(Directory.Exists(RootSettings.SettingsFile.FullName), "The settings path remains a directory after the failed save.");
     }
 
     [TestMethod]
