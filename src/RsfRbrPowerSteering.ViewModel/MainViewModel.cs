@@ -26,6 +26,7 @@ public class MainViewModel : NotifyPropertyChangedBase
     private bool _hasKnownPersonalCars;
     private CarViewModel? _targetCar;
     private int _shutdownHandled;
+    private int _settingsInitializationCompleted;
 
 
     public MainViewModel(
@@ -455,6 +456,8 @@ public class MainViewModel : NotifyPropertyChangedBase
         {
             ResetToDefaults();
         }
+
+        Interlocked.Exchange(ref _settingsInitializationCompleted, 1);
     }
 
     public async Task SaveSettingsAsync()
@@ -593,6 +596,11 @@ public class MainViewModel : NotifyPropertyChangedBase
     public bool HandleShutdown()
     {
         if (Interlocked.Exchange(ref _shutdownHandled, 1) != 0)
+        {
+            return false;
+        }
+
+        if (Interlocked.CompareExchange(ref _settingsInitializationCompleted, 0, 0) == 0)
         {
             return false;
         }

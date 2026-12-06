@@ -330,6 +330,10 @@ public sealed class MainViewModelTests
         var viewModel = new ViewModelFixture().ViewModel;
         Directory.CreateDirectory(RootSettings.SettingsFile.FullName);
 
+        typeof(MainViewModel)
+            .GetField("_settingsInitializationCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(viewModel, 1);
+
         bool firstCallHandled = viewModel.HandleShutdown();
         Directory.Delete(RootSettings.SettingsFile.FullName);
         bool secondCallHandled = viewModel.HandleShutdown();
@@ -339,6 +343,25 @@ public sealed class MainViewModelTests
         Assert.IsFalse(
             File.Exists(RootSettings.SettingsFile.FullName),
             "Shutdown must be handled only once, even when the first save fails.");
+    }
+
+    [TestMethod]
+    public void HandleShutdown_StartupNotCompleted_PreservesExistingSettingsFile()
+    {
+        string existingSettings = """
+            {
+              "IsDescriptionVisible": true,
+              "TargetCarId": 42,
+              "PrimarySurface": "Snow"
+            }
+            """;
+        File.WriteAllText(RootSettings.SettingsFile.FullName, existingSettings);
+        var viewModel = new ViewModelFixture().ViewModel;
+
+        bool handled = viewModel.HandleShutdown();
+
+        Assert.IsFalse(handled, "Shutdown must skip persistence until startup initialization completes.");
+        Assert.AreEqual(existingSettings.ReplaceLineEndings("\n"), File.ReadAllText(RootSettings.SettingsFile.FullName).ReplaceLineEndings("\n"));
     }
 
     [TestMethod]
