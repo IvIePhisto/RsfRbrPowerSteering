@@ -5,6 +5,7 @@ using RsfRbrPowerSteering.Settings;
 using RsfRbrPowerSteering.ViewModel.Commands;
 using RsfRbrPowerSteering.ViewModel.Interfaces;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace RsfRbrPowerSteering.ViewModel;
@@ -24,6 +25,8 @@ public class MainViewModel : NotifyPropertyChangedBase
     private bool _isReCalcuationEnabled = false;
     private bool _hasKnownPersonalCars;
     private CarViewModel? _targetCar;
+    private int _shutdownHandled;
+
 
     public MainViewModel(
         ICommandManager commandManager,
@@ -454,9 +457,8 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
     }
 
-    internal async Task SaveSettingsAsync()
-    {
-        await new RootSettings
+    public async Task SaveSettingsAsync()
+     => await new RootSettings
         {
             IsDescriptionVisible = IsDescriptionVisible,
             TargetCarId = TargetCar?.Id,
@@ -472,7 +474,24 @@ public class MainViewModel : NotifyPropertyChangedBase
             AdjustmentAwd = Adjustments.Awd
         }
         .SaveAsync();
-    }
+
+    public void SaveSettings()
+        => new RootSettings
+        {
+            IsDescriptionVisible = IsDescriptionVisible,
+            TargetCarId = TargetCar?.Id,
+            PrimaryCar = PrimaryTemplate.ToSettings(),
+            SecondaryCar = SecondaryTemplate.ToSettings(),
+            PrimarySurface = Adjustments.PrimarySurface?.ToString() ?? string.Empty,
+            AdjustmentWeightRatio = Adjustments.WeightRatio,
+            AdjustmentGravel = Adjustments.Gravel,
+            AdjustmentTarmac = Adjustments.Tarmac,
+            AdjustmentSnow = Adjustments.Snow,
+            AdjustmentFwd = Adjustments.Fwd,
+            AdjustmentRwd = Adjustments.Rwd,
+            AdjustmentAwd = Adjustments.Awd
+        }
+        .Save();
 
     internal async Task ExportCarsAsync(FileInfo exportFile)
         => await _personalData.ExportCarsAsync(exportFile);
@@ -565,5 +584,28 @@ public class MainViewModel : NotifyPropertyChangedBase
         SecondaryTemplate.ResetToDefaults(LockToLockRotations.LastOrDefault()?.IntValue ?? 0, weightsKg[^1]);
         _isReCalcuationEnabled = true;
         ReCalculate();
+    }
+
+    /// <summary>
+    /// Saves the settings. This should only be called once, later calls do nothing.
+    /// </summary>
+    /// <returns><see langword="true"> if the settings were saved, <see langword="false"> if they were already saved.</returns>
+    public bool HandleShutdown()
+    {
+        if (Interlocked.Exchange(ref _shutdownHandled, 1) != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            SaveSettings();
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError($"Failed to save settings during shutdown: {exception}");
+        }
+
+        return true;
     }
 }

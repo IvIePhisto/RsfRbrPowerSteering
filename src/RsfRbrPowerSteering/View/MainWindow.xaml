@@ -20,10 +20,6 @@
             SourceObject="{Binding ElementName=RootElement}">
             <behaviors:InvokeCommandAction Command="{Binding Commands.Load}" />
         </behaviors:EventTrigger>
-        <behaviors:EventTrigger EventName="Closing"
-            SourceObject="{Binding ElementName=RootElement}">
-            <behaviors:InvokeCommandAction Command="{Binding Commands.Exit}" />
-        </behaviors:EventTrigger>
     </behaviors:Interaction.Triggers>
 
     <Window.InputBindings>

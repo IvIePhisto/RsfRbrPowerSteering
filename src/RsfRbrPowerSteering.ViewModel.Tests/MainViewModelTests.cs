@@ -247,7 +247,7 @@ public sealed class MainViewModelTests
     }
 
     [TestMethod]
-    public void Exit_AfterChanges_SavesSettingsThatAreRestoredByNextLoad()
+    public void SaveSettings_AfterChanges_SavesSettingsThatAreRestoredByNextLoad()
     {
         var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
@@ -263,9 +263,8 @@ public sealed class MainViewModelTests
         viewModel.TargetCar = fixture.Car(2);
         viewModel.IsDescriptionVisible = false;
 
-        IReadOnlyList<Exception> exitExceptions = ViewModelFixture.Execute(viewModel.Commands.Exit);
+        viewModel.SaveSettings();
 
-        Assert.IsEmpty(exitExceptions);
         string settingsJson = File.ReadAllText(RootSettings.SettingsFile.FullName);
         RootSettings? settings = JsonSerializer.Deserialize<RootSettings>(settingsJson);
         Assert.IsNotNull(settings);
@@ -323,6 +322,23 @@ public sealed class MainViewModelTests
         Assert.AreEqual(fixture.Car(2).FfbSensCalculated.Tarmac, restored.Car(2).FfbSensCalculated.Tarmac);
         Assert.AreEqual(fixture.Car(2).FfbSensCalculated.Snow, restored.Car(2).FfbSensCalculated.Snow);
         Assert.AreNotEqual(restored.Car(2).FfbSensCalculated.Gravel, restored.Car(2).FfbSensCalculated.Snow, "The surface adjustments are applied.");
+    }
+
+    [TestMethod]
+    public void HandleShutdown_SaveFails_SwallowsExceptionReturnsTrueOnceAndDoesNotRetry()
+    {
+        var viewModel = new ViewModelFixture().ViewModel;
+        Directory.CreateDirectory(RootSettings.SettingsFile.FullName);
+
+        bool firstCallHandled = viewModel.HandleShutdown();
+        Directory.Delete(RootSettings.SettingsFile.FullName);
+        bool secondCallHandled = viewModel.HandleShutdown();
+
+        Assert.IsTrue(firstCallHandled, "The first call attempts to save, even if saving fails.");
+        Assert.IsFalse(secondCallHandled, "Later calls must not retry saving.");
+        Assert.IsFalse(
+            File.Exists(RootSettings.SettingsFile.FullName),
+            "Shutdown must be handled only once, even when the first save fails.");
     }
 
     [TestMethod]
@@ -549,7 +565,7 @@ public sealed class MainViewModelTests
         Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
         Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null), "Reload remains available to retry after fixing RSF data.");
-        Assert.IsTrue(viewModel.Commands.Exit.CanExecute(null));
+        Assert.IsTrue(viewModel.Commands.ExportCars.CanExecute(null));
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null), "Scaling is disabled when the latest car load failed.");
         Assert.AreSequenceEqual([nameof(AsyncCommandBase.IsRunning), nameof(AsyncCommandBase.IsRunning)], commandChanges);
         Assert.AreEqual(2, fixture.CommandManager.InvalidateRequerySuggestedCount);

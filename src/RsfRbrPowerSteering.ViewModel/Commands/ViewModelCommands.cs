@@ -27,9 +27,6 @@ public class ViewModelCommands
             commandManager,
             messageService,
             mainViewModel);
-        Exit = new ExitCommand(
-            commandManager,
-            mainViewModel);
         ApplyScaling = new ApplyScalingCommand(
             commandManager,
             messageService,
@@ -50,7 +47,6 @@ public class ViewModelCommands
     public ICommand ReloadCars { get; }
     public ICommand ExportCars { get; }
     public ICommand ImportCars { get; }
-    public ICommand Exit { get; }
     public ICommand ApplyScaling { get; }
     public ICommand ResetToDefaults { get; }
     public ICommand ClearFfbSens { get; }

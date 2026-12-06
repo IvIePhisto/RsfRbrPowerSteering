@@ -1,6 +1,4 @@
-﻿using RsfRbrPowerSteering.Model;
-
-namespace RsfRbrPowerSteering.Model.Rsf;
+﻿namespace RsfRbrPowerSteering.Model.Rsf;
 
 public static class RsfFiles
 {

@@ -1,5 +1,4 @@
 ﻿using RsfRbrPowerSteering.Model.Rsf;
-using RsfRbrPowerSteering.Settings;
 using RsfRbrPowerSteering.ViewModel.Commands;
 using System.ComponentModel;
 using System.Reflection;
@@ -29,7 +28,6 @@ public sealed class ViewModelCommandsTests
             commands.ReloadCars,
             commands.ExportCars,
             commands.ImportCars,
-            commands.Exit,
             commands.ApplyScaling,
             commands.ResetToDefaults,
             commands.ClearFfbSens
@@ -82,13 +80,13 @@ public sealed class ViewModelCommandsTests
         }
 
         commands.ApplyScaling.CanExecuteChanged += Handler;
-        commands.Exit.CanExecuteChanged += Handler;
+        commands.Load.CanExecuteChanged += Handler;
         commands.ToggleDescriptionVisibility.CanExecuteChanged += Handler;
 
         Assert.AreSequenceEqual([Handler, Handler], fixture.CommandManager.RequerySuggestedHandlers);
 
         commands.ApplyScaling.CanExecuteChanged -= Handler;
-        commands.Exit.CanExecuteChanged -= Handler;
+        commands.Load.CanExecuteChanged -= Handler;
         commands.ToggleDescriptionVisibility.CanExecuteChanged -= Handler;
 
         Assert.IsEmpty(fixture.CommandManager.RequerySuggestedHandlers);
@@ -114,8 +112,10 @@ public sealed class ViewModelCommandsTests
     [TestMethod]
     public void ExclusiveCommand_Exception_ResetsRunningFlagsAndRequestsRequeryBeforeSurfacing()
     {
-        var fixture = new ViewModelFixture();
-        ICommand command = fixture.ViewModel.Commands.Exit;
+        var fixture = ViewModelFixture.CreateLoaded();
+        fixture.MessageService.ChosenFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "missing-directory", "export.json"));
+        int initialRequeryCount = fixture.CommandManager.InvalidateRequerySuggestedCount;
+        ICommand command = fixture.ViewModel.Commands.ExportCars;
         List<string?> commandChanges = ViewModelFixture.RecordPropertyChanges((INotifyPropertyChanged)command);
         List<string?> viewModelChanges = ViewModelFixture.RecordPropertyChanges(fixture.ViewModel);
         MethodInfo setIsRunning = command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetSetMethod(nonPublic: true)!;
@@ -127,12 +127,10 @@ public sealed class ViewModelCommandsTests
         setIsRunning.Invoke(command, [false]);
         commandChanges.Clear();
 
-        // A directory at the settings path makes saving fail on all platforms.
-        Directory.CreateDirectory(RootSettings.SettingsFile.FullName);
-
         IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(command);
 
-        Assert.IsInstanceOfType<SettingsException>(Assert.ContainsSingle(exceptions));
+        PersonalDataException exception = Assert.IsInstanceOfType<PersonalDataException>(Assert.ContainsSingle(exceptions));
+        Assert.IsInstanceOfType<DirectoryNotFoundException>(exception.InnerException);
         Assert.IsFalse((bool?)command.GetType().GetProperty(nameof(AsyncCommandBase.IsRunning))!.GetValue(command));
         Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
         Assert.IsTrue(fixture.ViewModel.IsNoExclusiveCommandRunning);
@@ -145,7 +143,7 @@ public sealed class ViewModelCommandsTests
                 nameof(MainViewModel.IsNoExclusiveCommandRunning)
             ],
             viewModelChanges);
-        Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
+        Assert.AreEqual(initialRequeryCount + 1, fixture.CommandManager.InvalidateRequerySuggestedCount);
     }
 
     [TestMethod]

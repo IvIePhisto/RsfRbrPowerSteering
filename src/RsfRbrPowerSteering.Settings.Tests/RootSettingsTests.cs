@@ -144,9 +144,11 @@ public sealed class RootSettingsTests
     }
 
     [TestMethod]
-    [DataRow(false, DisplayName = "Settings file is missing")]
-    [DataRow(true, DisplayName = "Longer settings file exists")]
-    public async Task SaveAsync_AnyPreviousFileState_WritesIndentedJsonThatLoadsIdentically(bool previousFileExists)
+    [DataRow(false, false, DisplayName = "Save: settings file is missing")]
+    [DataRow(false, true, DisplayName = "Save: longer settings file exists")]
+    [DataRow(true, false, DisplayName = "SaveAsync: settings file is missing")]
+    [DataRow(true, true, DisplayName = "SaveAsync: longer settings file exists")]
+    public async Task Save_AnyPreviousFileState_WritesIndentedJsonThatLoadsIdentically(bool useAsync, bool previousFileExists)
     {
         // Arrange
         if (previousFileExists)
@@ -172,7 +174,15 @@ public sealed class RootSettingsTests
         };
 
         // Act
-        await expected.SaveAsync();
+        if (useAsync)
+        {
+            await expected.SaveAsync();
+        }
+        else
+        {
+            expected.Save();
+        }
+
         RootSettings? actual = await RootSettings.LoadAsync();
 
         // Assert
@@ -217,7 +227,9 @@ public sealed class RootSettingsTests
     // On Unix, file locks are advisory and do not prevent replacing the file by renaming the temporary file over it.
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    public async Task SaveAsync_SettingsFileLocked_ThrowsSettingsExceptionAndKeepsFile()
+    [DataRow(false, DisplayName = "Save: settings file is locked")]
+    [DataRow(true, DisplayName = "SaveAsync: settings file is locked")]
+    public async Task Save_SettingsFileLocked_ThrowsSettingsExceptionAndKeepsFile(bool useAsync)
     {
         // Arrange
         await File.WriteAllTextAsync(SettingsFilePath, "{}", TestContext.CancellationToken);
@@ -226,7 +238,10 @@ public sealed class RootSettingsTests
         using (new FileStream(SettingsFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             // Act
-            SettingsException saveException = await Assert.ThrowsExactlyAsync<SettingsException>(new RootSettings().SaveAsync);
+            var settings = new RootSettings();
+            SettingsException saveException = useAsync
+                ? await Assert.ThrowsExactlyAsync<SettingsException>(settings.SaveAsync)
+                : Assert.ThrowsExactly<SettingsException>(settings.Save);
 
             // Assert
             Assert.IsTrue(saveException.InnerException is IOException or UnauthorizedAccessException);
@@ -242,14 +257,19 @@ public sealed class RootSettingsTests
     }
 
     [TestMethod]
-    public async Task SaveAsync_SettingsPathIsDirectory_ThrowsSettingsExceptionAndLoadAsyncReturnsNull()
+    [DataRow(false, DisplayName = "Save: settings path is a directory")]
+    [DataRow(true, DisplayName = "SaveAsync: settings path is a directory")]
+    public async Task Save_SettingsPathIsDirectory_ThrowsSettingsExceptionAndLoadAsyncReturnsNull(bool useAsync)
     {
         // Arrange
         Directory.CreateDirectory(SettingsFilePath);
         RootSettings.SettingsFile.Refresh();
 
         // Act
-        SettingsException exception = await Assert.ThrowsExactlyAsync<SettingsException>(new RootSettings().SaveAsync);
+        var settings = new RootSettings();
+        SettingsException exception = useAsync
+            ? await Assert.ThrowsExactlyAsync<SettingsException>(settings.SaveAsync)
+            : Assert.ThrowsExactly<SettingsException>(settings.Save);
         RootSettings? loaded = await RootSettings.LoadAsync();
 
         // Assert

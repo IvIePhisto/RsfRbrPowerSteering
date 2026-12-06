@@ -2,6 +2,7 @@
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 using RsfRbrPowerSteering.View;
+using RsfRbrPowerSteering.ViewModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -25,6 +26,7 @@ public partial class App : Application
         }
 
         var view = new MainWindow();
+        Exit += (sender, args) => (view.DataContext as MainViewModel)?.HandleShutdown();
 
         // Catch unhandled exceptions:
         AppDomain.CurrentDomain.UnhandledException += (sender, args) => HandleException(view, (Exception)args.ExceptionObject);
