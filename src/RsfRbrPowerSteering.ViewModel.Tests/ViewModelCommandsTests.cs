@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.ComponentModel;
 using System.Reflection;
+using System.Text.Json;
 using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 
@@ -185,8 +186,41 @@ public sealed class ViewModelCommandsTests
         Assert.IsTrue(command.CanExecute(null));
         Assert.IsNull(fixture.Car(2).FfbSensPersonal.Gravel);
 
+        var exportFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "after-failed-import.json"));
+        fixture.MessageService.ChosenFile = exportFile;
+        Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.ExportCars));
+        var exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
+        Assert.IsNotNull(exported);
+        Assert.AreEqual(default(PersonalCarFfbSens), exported[2], "Export must not expose the unsaved import.");
+        Assert.AreEqual(TestRsfData.FfbSens(100, 200, 300), exported[1]);
+
+        fixture.MessageService.ChosenFile = importFile;
         Assert.IsEmpty(ViewModelFixture.Execute(command));
         Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), TestRsfData.ReadPersonalFfbSens()[2]);
         Assert.AreEqual(111, fixture.Car(2).FfbSensPersonal.Gravel);
+    }
+
+    [TestMethod]
+    public void ImportCars_PersistedButReloadFails_ExportsPersistedValues()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
+        File.WriteAllText(importFile.FullName, """{"2":{"Gravel":111,"Tarmac":222,"Snow":333}}""");
+        fixture.MessageService.ChosenFile = importFile;
+        File.WriteAllText(RsfFiles.CarsFile.FullName, "{");
+
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(fixture.ViewModel.Commands.ImportCars);
+
+        Assert.IsInstanceOfType<JsonException>(Assert.ContainsSingle(exceptions));
+        Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), TestRsfData.ReadPersonalFfbSens()[2]);
+        Assert.IsNull(fixture.Car(2).FfbSensPersonal.Gravel, "The failed reload has not refreshed the displayed data.");
+        Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
+
+        var exportFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "after-persisted-import.json"));
+        fixture.MessageService.ChosenFile = exportFile;
+        Assert.IsEmpty(ViewModelFixture.Execute(fixture.ViewModel.Commands.ExportCars));
+        var exported = JsonSerializer.Deserialize<Dictionary<int, PersonalCarFfbSens>>(File.ReadAllText(exportFile.FullName));
+        Assert.IsNotNull(exported);
+        Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), exported[2]);
     }
 }

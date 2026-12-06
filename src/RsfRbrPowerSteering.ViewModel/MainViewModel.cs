@@ -11,7 +11,7 @@ namespace RsfRbrPowerSteering.ViewModel;
 
 public class MainViewModel : NotifyPropertyChangedBase
 {
-    private readonly PersonalData _personalData = new PersonalData();
+    private PersonalData _personalData = new PersonalData();
     private readonly IMessageService _messageService;
     IReadOnlyDictionary<int, CarInfo>? _carInfos;
     private int _lockToLockRotationMinimum = 0;
@@ -194,6 +194,7 @@ public class MainViewModel : NotifyPropertyChangedBase
     {
         bool wasReCalculationEnabled = _isReCalcuationEnabled;
         _isReCalcuationEnabled = false;
+        _hasKnownPersonalCars = false;
         IReadOnlyDictionary<int, CarInfo> carInfos = await CarInfo.ReadCarsAsync();
         _carInfos = carInfos;
         _personalData.ReadFile();
@@ -207,11 +208,9 @@ public class MainViewModel : NotifyPropertyChangedBase
         {
             _messageService.ShowErrorMessage(ViewModelTexts.NoPersonalCarsKnownToRsfError);
             _isReCalcuationEnabled = wasReCalculationEnabled;
-            _hasKnownPersonalCars = false;
             return;
         }
 
-        _hasKnownPersonalCars = true;
         var carViewModels = Cars.ToDictionary(car => car.Id);
         var carIds = new HashSet<int>();
         var lockToLockRotations = new HashSet<int>();
@@ -315,6 +314,7 @@ public class MainViewModel : NotifyPropertyChangedBase
             LockToLockRotationsChanged?.Invoke();
         }
 
+        _hasKnownPersonalCars = true;
         _isReCalcuationEnabled = true;
 
         if (reCalculate)
@@ -471,9 +471,11 @@ public class MainViewModel : NotifyPropertyChangedBase
 
     internal async Task ImportCarsAsync(FileInfo importFile)
     {
-        _personalData.ReadFile();
-        await _personalData.ImportCarsAsync(importFile);
-        _personalData.WriteFile();
+        var importedData = new PersonalData();
+        importedData.ReadFile();
+        await importedData.ImportCarsAsync(importFile);
+        importedData.WriteFile();
+        _personalData = importedData;
         await LoadCarsAsync();
     }
 

@@ -43,6 +43,9 @@ public sealed class ReloadRecoveryTests
         Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
         Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null));
 
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ResetToDefaults));
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null), "Resetting defaults does not validate a failed reload.");
+
         TestRsfData.WriteCars(TestRsfData.StandardCars);
         Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
         Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
