@@ -22,15 +22,9 @@ Start the executable; the working directory has to be your RSF RBR directory.
 
 For sharing the same executable between different installations you can create one shortcut to the utility per installation, setting the working directory to each installation directory respectively.
 
-When both template cars have the same weight, weight scaling is ignored and only lock-to-lock rotation is used, regardless of the selected weight ratio. Equal template rotations give a constant rotation contribution equal to the mean of their drivetrain-adjusted FFB sensitivities. If both weight and rotation match, neither dimension scales the result; target drivetrain scaling still applies.
-
-Personal car sections with zero-padded IDs (such as `[car010]`) in `rallysimfans_personal.ini` are ignored.
-
-Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for rotation choices and FFB calculations. Applying scaling reads current cache rotations and personal overrides for both target cars and selected template cars, using the edited template sensitivities as calculation inputs. Manually edited template rotations remain independent of their former car selection. Calculated FFB sensitivities are clamped to the supported range of 10–5000.
-
 ## Contribution
 
-Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered.
+Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered. See `README.Development.json` for development information.
 
 ### Tests and limits
 
