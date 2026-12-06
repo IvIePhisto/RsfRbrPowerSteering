@@ -26,11 +26,25 @@ When both template cars have the same weight, weight scaling is ignored and only
 
 Personal car sections with zero-padded IDs (such as `[car010]`) in `rallysimfans_personal.ini` are ignored.
 
-Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for rotation choices and FFB calculations. Calculated FFB sensitivities are clamped to the supported range of 10–5000.
+Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for rotation choices and FFB calculations. Applying scaling reads the current cache and personal overrides, using the edited template sensitivities as calculation inputs. Calculated FFB sensitivities are clamped to the supported range of 10–5000.
 
 ## Contribution
 
 Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered.
+
+### Tests and limits
+
+On Windows with the .NET 8 SDK, run the Model, Settings, and ViewModel suites with:
+
+```powershell
+dotnet test .\src\RsfRbrPowerSteering.sln --blame-hang-timeout 2m
+```
+
+The suites use isolated temporary RSF data and disable parallel tests within each assembly because the application uses process-wide working-directory and settings paths. The command above aborts a stalled test host; the test-only async command pump itself has no timeout.
+
+Calculation regressions preserve intermediate midpoint-to-even rounding, followed by drivetrain scaling with midpoint-away-from-zero rounding and clamping to 10–5000 before integer conversion. Extreme cache inputs in overflow tests exercise values accepted by the parser, not realistic vehicle specifications. Missing surface sensitivities remain unset. After a failed reload, scaling stays disabled until a successful retry rather than using stale calculations.
+
+These tests cover managed behavior, not WPF rendering or integration with a running RSF installation. Those checks remain manual. Passing tests do not establish exhaustive behavioral coverage; no mutation-testing or numerical coverage threshold is enforced.
 
 ## License
 

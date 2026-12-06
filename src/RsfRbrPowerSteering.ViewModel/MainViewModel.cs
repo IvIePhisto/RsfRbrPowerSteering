@@ -343,10 +343,7 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
 
         return CalculationUtility.CalculateFfbSenses(
-            carInfos.Select(car =>
-                _carsById.TryGetValue(car.Id, out CarViewModel? carViewModel)
-                    ? car.WithLockToLockRotation(carViewModel.LockToLockRotation)
-                    : car),
+            carInfos,
             Adjustments.WeightRatio / 100M,
             new DrivetrainFactors(Adjustments.Fwd / 100M, Adjustments.Rwd / 100M, Adjustments.Awd / 100M),
             PrimaryTemplate.ToCalculationCar(),
@@ -360,7 +357,11 @@ public class MainViewModel : NotifyPropertyChangedBase
             return;
         }
 
-        IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(_carInfos.Values);
+        IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(
+            _carInfos.Values.Select(car =>
+                _carsById.TryGetValue(car.Id, out CarViewModel? carViewModel)
+                    ? car.WithLockToLockRotation(carViewModel.LockToLockRotation)
+                    : car));
 
         foreach ((int id, CarFfbSens ffbSens) in ffbSenses)
         {
@@ -499,8 +500,14 @@ public class MainViewModel : NotifyPropertyChangedBase
         {
             carInfos = carInfosFromRsf.Values;
         }
-        IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(carInfos);
         _personalData.ReadFile();
+        Dictionary<int, int?> personalRotations = _personalData.GetCars()
+            .ToDictionary(car => car.CarId, car => car.LockToLockRotation);
+        IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(
+            carInfos.Select(car =>
+                personalRotations.TryGetValue(car.Id, out int? rotation) && rotation.HasValue
+                    ? car.WithLockToLockRotation(rotation.Value)
+                    : car));
         _personalData.ApplyFfbSens(ffbSenses.Select(kvp => (kvp.Key, kvp.Value.ToPersonal())));
         _personalData.WriteFile();
         await LoadCarsAsync();

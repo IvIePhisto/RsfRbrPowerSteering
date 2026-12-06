@@ -29,9 +29,9 @@ public static class CalculationUtility
             public decimal? Offset { get; }
 
 
-            public int? Calculate(decimal value)
+            public decimal? Calculate(decimal value)
                 => Factor.HasValue && Offset.HasValue
-                    ? Convert.ToInt32(value * Factor + Offset)
+                    ? Math.Round(value * Factor.Value + Offset.Value)
                     : null;
         }
 
@@ -94,27 +94,28 @@ public static class CalculationUtility
         private Parameters ParametersWeightKgTarmac { get; }
         private Parameters ParametersWeightKgSnow { get; }
 
-        public CarFfbSens Calculate(int lockToLockRotation, int weightKg, decimal weightRatio)
+        public CarFfbSens Calculate(int lockToLockRotation, int weightKg, decimal weightRatio, decimal drivetrainFactor)
         {
             int? calculateForSurface(Parameters parametersLockToLockRotation, Parameters parametersWeightKg)
             {
+                decimal? ffbSens;
                 if (weightRatio == 0)
                 {
-                    return parametersLockToLockRotation.Calculate(lockToLockRotation);
+                    ffbSens = parametersLockToLockRotation.Calculate(lockToLockRotation);
                 }
                 else if (weightRatio == 1)
                 {
-                    return parametersWeightKg.Calculate(weightKg);
+                    ffbSens = parametersWeightKg.Calculate(weightKg);
                 }
                 else
                 {
-                    decimal? ffbSens = (1 - weightRatio) * parametersLockToLockRotation.Calculate(lockToLockRotation)
+                    ffbSens = (1 - weightRatio) * parametersLockToLockRotation.Calculate(lockToLockRotation)
                         + weightRatio * parametersWeightKg.Calculate(weightKg);
-
-                    return ffbSens.HasValue
-                        ? Convert.ToInt32(Math.Round(ffbSens.Value))
-                        : null;
                 }
+
+                return CarFfbSens.ScaleAndRoundFfbSens(
+                    ffbSens.HasValue ? Math.Round(ffbSens.Value) : null,
+                    drivetrainFactor);
             }
 
             return new CarFfbSens
@@ -150,8 +151,7 @@ public static class CalculationUtility
             {
                 decimal drivetrainFactor = drivetrainFactors[g.Key.Drivetrain];
                 CarFfbSens ffbSens = ffbSensCalcParams
-                    .Calculate(g.Key.LockToLockRotation, g.Key.WeightKg, effectiveWeightRatio)
-                    .Normalize(drivetrainFactor);
+                    .Calculate(g.Key.LockToLockRotation, g.Key.WeightKg, effectiveWeightRatio, drivetrainFactor);
 
                 return g.Select(c => (c.Id, FfbSens: ffbSens));
             })

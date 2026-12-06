@@ -1,0 +1,100 @@
+using RsfRbrPowerSteering.Model.Rsf;
+using System.Text.Json;
+
+namespace RsfRbrPowerSteering.ViewModel.Tests;
+
+[TestClass]
+public sealed class ReloadRecoveryTests
+{
+    [TestInitialize]
+    public void Initialize() => TestWorkingDirectory.Clear();
+
+    [TestMethod]
+    public void Load_MalformedCache_LeavesLoadRetryableAndSucceedsAfterRepair()
+    {
+        TestRsfData.WriteStandard();
+        File.WriteAllText(RsfFiles.CarsFile.FullName, "{");
+        var fixture = new ViewModelFixture();
+        MainViewModel viewModel = fixture.ViewModel;
+
+        var exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.Load));
+        Assert.IsInstanceOfType<JsonException>(exception);
+        Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
+        Assert.IsTrue(viewModel.Commands.Load.CanExecute(null));
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
+
+        TestRsfData.WriteCars(TestRsfData.StandardCars);
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.Load));
+        Assert.AreSequenceEqual([0, 1, 2, 3, 5, 6], viewModel.Cars.Select(car => car.Id));
+        Assert.IsFalse(viewModel.Commands.Load.CanExecute(null));
+        Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void ReloadCars_MalformedCache_DisablesScalingUntilSuccessfulReload()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        MainViewModel viewModel = fixture.ViewModel;
+        Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
+        File.WriteAllText(RsfFiles.CarsFile.FullName, "{");
+
+        var exception = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+        Assert.IsInstanceOfType<JsonException>(exception);
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
+        Assert.IsTrue(viewModel.Commands.ReloadCars.CanExecute(null));
+
+        TestRsfData.WriteCars(TestRsfData.StandardCars);
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+        Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void ReloadCars_AfterNoKnownPersonalCars_RecoversScalingAndUpdatedValues()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        MainViewModel viewModel = fixture.ViewModel;
+        TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(99, 100, 100, 100));
+
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
+
+        TestRsfData.WritePersonalCars(
+            new TestRsfData.PersonalCar(1, 123, 234, 345),
+            new TestRsfData.PersonalCar(3, 500, 500, 500));
+
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+        Assert.AreSequenceEqual([0, 1, 3], viewModel.Cars.Select(car => car.Id));
+        Assert.AreEqual(123, fixture.Car(1).FfbSensPersonal.Gravel);
+        Assert.AreEqual(234, fixture.Car(1).FfbSensPersonal.Tarmac);
+        Assert.AreEqual(345, fixture.Car(1).FfbSensPersonal.Snow);
+        Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
+        Assert.IsFalse(viewModel.IsExclusiveCommandRunning);
+    }
+
+    [TestMethod]
+    public void Load_NoKnownPersonalCars_CanRecoverWhenPersonalCarsBecomeKnown()
+    {
+        TestRsfData.WriteCars(TestRsfData.StandardCars);
+        TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(99, 100, 100, 100));
+        var fixture = new ViewModelFixture();
+        MainViewModel viewModel = fixture.ViewModel;
+
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.Load));
+        Assert.AreSequenceEqual(["No personal cars were found in the current RSF data."], fixture.MessageService.Errors);
+        Assert.IsFalse(viewModel.Commands.ApplyScaling.CanExecute(null));
+
+        TestRsfData.WritePersonalCars(new TestRsfData.PersonalCar(1, 100, 200, 300));
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ReloadCars));
+
+        Assert.AreSequenceEqual([0, 1], viewModel.Cars.Select(car => car.Id));
+        Assert.AreSequenceEqual([540], viewModel.LockToLockRotations.Select(rotation => rotation.IntValue));
+        Assert.AreEqual(100, fixture.Car(1).FfbSensPersonal.Gravel);
+        Assert.IsTrue(viewModel.Commands.ApplyScaling.CanExecute(null));
+        Assert.AreEqual(300, fixture.Car(1).FfbSensCalculated.Gravel);
+
+        viewModel.PrimaryTemplate.FfbSensGravel = 400;
+        viewModel.SecondaryTemplate.FfbSensGravel = 400;
+
+        Assert.AreEqual(400, fixture.Car(1).FfbSensCalculated.Gravel, "Recalculation resumes after the first successful reload.");
+    }
+}

@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.ComponentModel;
 using System.Reflection;
+using RsfRbrPowerSteering.Model.Rsf;
 using RsfRbrPowerSteering.Settings;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
@@ -135,5 +136,57 @@ public sealed class ViewModelCommandsTests
             ["IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning", "IsExclusiveCommandRunning", "IsNoExclusiveCommandRunning"],
             viewModelChanges);
         Assert.AreEqual(1, fixture.CommandManager.InvalidateRequerySuggestedCount);
+    }
+
+    [TestMethod]
+    [DataRow(null, DisplayName = "Missing import file")]
+    [DataRow("{", DisplayName = "Malformed import JSON")]
+    public void ImportCars_InvalidFile_PreservesDiskDataAndResetsRunningFlags(string? contents)
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
+        if (contents != null)
+        {
+            File.WriteAllText(importFile.FullName, contents);
+        }
+        fixture.MessageService.ChosenFile = importFile;
+        string iniBefore = TestRsfData.ReadPersonalIniText();
+        ICommand command = fixture.ViewModel.Commands.ImportCars;
+
+        IReadOnlyList<Exception> exceptions = ViewModelFixture.Execute(command);
+
+        Assert.IsInstanceOfType<PersonalDataException>(Assert.ContainsSingle(exceptions));
+        Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
+        Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
+        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsTrue(command.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void ImportCars_PersonalIniWriteBlocked_PreservesDiskDataResetsFlagsAndAllowsRetry()
+    {
+        ViewModelFixture fixture = ViewModelFixture.CreateLoaded();
+        var importFile = new FileInfo(Path.Combine(TestWorkingDirectory.Path, "import.json"));
+        File.WriteAllText(importFile.FullName, """{"2":{"Gravel":111,"Tarmac":222,"Snow":333}}""");
+        fixture.MessageService.ChosenFile = importFile;
+        string iniBefore = TestRsfData.ReadPersonalIniText();
+        ICommand command = fixture.ViewModel.Commands.ImportCars;
+        IReadOnlyList<Exception> exceptions;
+
+        using (var lockedIni = new FileStream(RsfFiles.PersonalRsfIniFile.FullName, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            exceptions = ViewModelFixture.Execute(command);
+        }
+
+        Assert.IsInstanceOfType<IOException>(Assert.ContainsSingle(exceptions));
+        Assert.AreEqual(iniBefore, TestRsfData.ReadPersonalIniText());
+        Assert.IsFalse(fixture.ViewModel.IsExclusiveCommandRunning);
+        Assert.AreEqual(false, command.GetType().GetProperty("IsRunning")!.GetValue(command));
+        Assert.IsTrue(command.CanExecute(null));
+        Assert.IsNull(fixture.Car(2).FfbSensPersonal.Gravel);
+
+        Assert.IsEmpty(ViewModelFixture.Execute(command));
+        Assert.AreEqual(TestRsfData.FfbSens(111, 222, 333), TestRsfData.ReadPersonalFfbSens()[2]);
+        Assert.AreEqual(111, fixture.Car(2).FfbSensPersonal.Gravel);
     }
 }

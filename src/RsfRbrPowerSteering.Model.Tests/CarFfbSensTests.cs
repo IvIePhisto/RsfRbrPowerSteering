@@ -10,6 +10,7 @@ public sealed class CarFfbSensTests
     [DataRow(1, 0, -5, 0.4, 10, 10, 10, DisplayName = "Values below the supported range clamp to the minimum")]
     [DataRow(21, 23, 10000, 0.5, 11, 12, 5000, DisplayName = "Midpoints round away and high values clamp to the maximum")]
     [DataRow(10, 5000, null, 1, 10, 5000, null, DisplayName = "Inclusive bounds and null values are preserved")]
+    [DataRow(int.MaxValue, int.MinValue, null, 10, 5000, 10, null, DisplayName = "Scaled values beyond Int32 clamp before conversion")]
     public void Normalize_WithFactor_ReturnsScaledSensitivitiesClampedToSupportedRange(
         int? gravel,
         int? tarmac,

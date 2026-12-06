@@ -9,14 +9,14 @@ public struct CarFfbSens
     public int? Tarmac { get; set; }
     public int? Snow { get; set; }
 
-    private static int? ScaleAndRoundFfbSens(int? sensitivity, decimal factor)
+    internal static int? ScaleAndRoundFfbSens(decimal? sensitivity, decimal factor)
     {
         if (sensitivity.HasValue)
         {
-            int result = Convert.ToInt32(Math.Round(
+            decimal result = Math.Round(
                 sensitivity.Value * factor,
-                MidpointRounding.AwayFromZero));
-            return Math.Clamp(result, MinimumSensitivity, MaximumSensitivity);
+                MidpointRounding.AwayFromZero);
+            return Convert.ToInt32(Math.Clamp(result, MinimumSensitivity, MaximumSensitivity));
         }
         else
         {
