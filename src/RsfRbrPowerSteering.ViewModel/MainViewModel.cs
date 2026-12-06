@@ -335,7 +335,10 @@ public class MainViewModel : NotifyPropertyChangedBase
         }
     }
 
-    private IReadOnlyDictionary<int, CarFfbSens> CalculateFfbSenses(IEnumerable<CarInfo> carInfos)
+    private IReadOnlyDictionary<int, CarFfbSens> CalculateFfbSenses(
+        IEnumerable<CarInfo> carInfos,
+        CalculationCar primaryTemplate,
+        CalculationCar secondaryTemplate)
     {
         if (!_isReCalcuationEnabled)
         {
@@ -346,8 +349,8 @@ public class MainViewModel : NotifyPropertyChangedBase
             carInfos,
             Adjustments.WeightRatio / 100M,
             new DrivetrainFactors(Adjustments.Fwd / 100M, Adjustments.Rwd / 100M, Adjustments.Awd / 100M),
-            PrimaryTemplate.ToCalculationCar(),
-            SecondaryTemplate.ToCalculationCar());
+            primaryTemplate,
+            secondaryTemplate);
     }
 
     internal void ReCalculate()
@@ -361,7 +364,9 @@ public class MainViewModel : NotifyPropertyChangedBase
             _carInfos.Values.Select(car =>
                 _carsById.TryGetValue(car.Id, out CarViewModel? carViewModel)
                     ? car.WithLockToLockRotation(carViewModel.LockToLockRotation)
-                    : car));
+                    : car),
+            PrimaryTemplate.ToCalculationCar(),
+            SecondaryTemplate.ToCalculationCar());
 
         foreach ((int id, CarFfbSens ffbSens) in ffbSenses)
         {
@@ -505,11 +510,28 @@ public class MainViewModel : NotifyPropertyChangedBase
         _personalData.ReadFile();
         Dictionary<int, int?> personalRotations = _personalData.GetCars()
             .ToDictionary(car => car.CarId, car => car.LockToLockRotation);
+
+        CarInfo WithCurrentRotation(CarInfo car)
+            => personalRotations.TryGetValue(car.Id, out int? rotation) && rotation.HasValue
+                ? car.WithLockToLockRotation(rotation.Value)
+                : car;
+
+        CalculationCar CurrentTemplate(CarTemplateViewModel template)
+        {
+            CalculationCar calculationCar = template.ToCalculationCar();
+            return carInfosFromRsf.TryGetValue(template.SelectedCarId, out CarInfo selectedCar)
+                ? new CalculationCar(
+                    WithCurrentRotation(selectedCar).LockToLockRotation,
+                    calculationCar.WeightKg,
+                    calculationCar.FfbSens,
+                    calculationCar.Drivetrain)
+                : calculationCar;
+        }
+
         IReadOnlyDictionary<int, CarFfbSens> ffbSenses = CalculateFfbSenses(
-            carInfos.Select(car =>
-                personalRotations.TryGetValue(car.Id, out int? rotation) && rotation.HasValue
-                    ? car.WithLockToLockRotation(rotation.Value)
-                    : car));
+            carInfos.Select(WithCurrentRotation),
+            CurrentTemplate(PrimaryTemplate),
+            CurrentTemplate(SecondaryTemplate));
         _personalData.ApplyFfbSens(ffbSenses.Select(kvp => (kvp.Key, kvp.Value.ToPersonal())));
         _personalData.WriteFile();
         await LoadCarsAsync();

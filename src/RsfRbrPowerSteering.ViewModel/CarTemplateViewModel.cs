@@ -210,7 +210,7 @@ public class CarTemplateViewModel : NotifyDataErrorBase
             {
                 RangeUtility.EnsureRange(ref value, _mainViewModel.LockToLockRotationMinimumForComboBox, _mainViewModel.LockToLockRotationMaximumForComboBox);
                 value = _mainViewModel.LockToLockRotations
-                    .MinBy(rotation => Math.Abs(rotation.IntValue - value))!
+                    .MinBy(rotation => Math.Abs((long)rotation.IntValue - value))!
                     .IntValue;
             }
 

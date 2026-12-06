@@ -26,7 +26,7 @@ When both template cars have the same weight, weight scaling is ignored and only
 
 Personal car sections with zero-padded IDs (such as `[car010]`) in `rallysimfans_personal.ini` are ignored.
 
-Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for rotation choices and FFB calculations. Applying scaling reads the current cache and personal overrides, using the edited template sensitivities as calculation inputs. Calculated FFB sensitivities are clamped to the supported range of 10–5000.
+Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for rotation choices and FFB calculations. Applying scaling reads current cache rotations and personal overrides for both target cars and selected template cars, using the edited template sensitivities as calculation inputs. Manually edited template rotations remain independent of their former car selection. Calculated FFB sensitivities are clamped to the supported range of 10–5000.
 
 ## Contribution
 
