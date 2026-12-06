@@ -306,6 +306,18 @@ public class MainViewModel : NotifyPropertyChangedBase
             wereLockToLockRotationsChanged = true;
         }
 
+        void RefreshSelectedTemplateRotation(CarTemplateViewModel template)
+        {
+            if (template.SelectedCarId != DefaultCar.Id
+                && _carsById.TryGetValue(template.SelectedCarId, out CarViewModel? selectedCar)
+                && template.LockToLockRotation != selectedCar.LockToLockRotation)
+            {
+                int selectedCarId = template.SelectedCarId;
+                template.SelectedCarId = DefaultCar.Id;
+                template.SelectedCarId = selectedCarId;
+            }
+        }
+
         RefreshSelectedTemplateRotation(PrimaryTemplate);
         RefreshSelectedTemplateRotation(SecondaryTemplate);
 
@@ -320,18 +332,6 @@ public class MainViewModel : NotifyPropertyChangedBase
         if (reCalculate)
         {
             ReCalculate();
-        }
-
-        void RefreshSelectedTemplateRotation(CarTemplateViewModel template)
-        {
-            if (template.SelectedCarId != DefaultCar.Id
-                && _carsById.TryGetValue(template.SelectedCarId, out CarViewModel? selectedCar)
-                && template.LockToLockRotation != selectedCar.LockToLockRotation)
-            {
-                int selectedCarId = template.SelectedCarId;
-                template.SelectedCarId = DefaultCar.Id;
-                template.SelectedCarId = selectedCarId;
-            }
         }
     }
 
@@ -390,6 +390,7 @@ public class MainViewModel : NotifyPropertyChangedBase
                     : null
                 : null;
             IsDescriptionVisible = settings.IsDescriptionVisible;
+
             if (string.IsNullOrEmpty(settings.PrimarySurface))
             {
                 Adjustments.PrimarySurface = null;
@@ -399,6 +400,7 @@ public class MainViewModel : NotifyPropertyChangedBase
             {
                 Adjustments.PrimarySurface = primarySurface;
             }
+
             if (settings.AdjustmentWeightRatio.HasValue)
             {
                 Adjustments.WeightRatio = settings.AdjustmentWeightRatio.Value;
@@ -433,6 +435,7 @@ public class MainViewModel : NotifyPropertyChangedBase
             {
                 Adjustments.Awd = settings.AdjustmentAwd.Value;
             }
+
             if (settings.PrimaryCar != null)
             {
                 PrimaryTemplate.ApplySettings(settings.PrimaryCar);
@@ -442,6 +445,7 @@ public class MainViewModel : NotifyPropertyChangedBase
             {
                 SecondaryTemplate.ApplySettings(settings.SecondaryCar);
             }
+
             _isReCalcuationEnabled = true;
             ReCalculate();
         }
@@ -498,6 +502,7 @@ public class MainViewModel : NotifyPropertyChangedBase
             {
                 TargetCar = null;
                 _messageService.ShowErrorMessage(ViewModelTexts.TargetCarMissingFromRsfError);
+
                 return;
             }
 
@@ -507,6 +512,7 @@ public class MainViewModel : NotifyPropertyChangedBase
         {
             carInfos = carInfosFromRsf.Values;
         }
+
         _personalData.ReadFile();
         Dictionary<int, int?> personalRotations = _personalData.GetCars()
             .ToDictionary(car => car.CarId, car => car.LockToLockRotation);
@@ -519,6 +525,7 @@ public class MainViewModel : NotifyPropertyChangedBase
         CalculationCar CurrentTemplate(CarTemplateViewModel template)
         {
             CalculationCar calculationCar = template.ToCalculationCar();
+
             return carInfosFromRsf.TryGetValue(template.SelectedCarId, out CarInfo selectedCar)
                 ? new CalculationCar(
                     WithCurrentRotation(selectedCar).LockToLockRotation,
