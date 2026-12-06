@@ -10,7 +10,7 @@ namespace RsfRbrPowerSteering.Implementations;
 
 internal class MessageBoxService(Window owner) : IMessageService
 {
-    public static void ShowMissingFilesError(params string[] missingFilePaths)
+    public static void ShowMissingFilesError(params IEnumerable<string> missingFilePaths)
         => ShowError(string.Format(
             ViewTexts.MissingFilesError,
             Path.GetFullPath("."),
