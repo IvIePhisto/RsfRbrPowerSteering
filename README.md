@@ -8,7 +8,7 @@ This utility is for Richard Burns Rally (RBR) as distributed by [RallySimFan.hu 
 
 ### Prerequisites
 
-This utility uses [.NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). If it is not yet installed, the utility should let you download it on start. If this fails please refer to the link.
+This utility uses [.NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). If it is not yet installed, the utility should let you download it on start. If this fails please refer to the link.
 
 ### Installation
 
