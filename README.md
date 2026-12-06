@@ -24,7 +24,7 @@ For sharing the same executable between different installations you can create o
 
 ## Contribution
 
-Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered. See `README.Development.json` for development information.
+Reporting issues for bugs and feature requests through GitHub is appreciated. Pull requests will gladly be considered. See `README.Development.md` for development information.
 
 ## License
 
