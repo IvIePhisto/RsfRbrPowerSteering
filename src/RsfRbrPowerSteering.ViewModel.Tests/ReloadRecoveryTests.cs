@@ -1,4 +1,5 @@
 ﻿using RsfRbrPowerSteering.Model.Rsf;
+using RsfRbrPowerSteering.Settings;
 using System.Text.Json;
 
 namespace RsfRbrPowerSteering.ViewModel.Tests;
@@ -8,6 +9,42 @@ public sealed class ReloadRecoveryTests
 {
     [TestInitialize]
     public void Initialize() => TestWorkingDirectory.Clear();
+
+    [TestMethod]
+    public void Load_MalformedSettings_PreservesFileWhenShutdownInterruptsStartup()
+    {
+        TestRsfData.WriteStandard();
+        const string malformedSettings = "{\"TargetCarId\":";
+        File.WriteAllText(RootSettings.SettingsFile.FullName, malformedSettings);
+        var fixture = new ViewModelFixture();
+
+        Exception exception = Assert.ContainsSingle(ViewModelFixture.Execute(fixture.ViewModel.Commands.Load));
+
+        Assert.IsInstanceOfType<SettingsException>(exception);
+        Assert.IsFalse(fixture.ViewModel.HandleShutdown(), "Shutdown must skip persistence after settings initialization fails.");
+        Assert.AreEqual(malformedSettings, File.ReadAllText(RootSettings.SettingsFile.FullName));
+    }
+
+    [TestMethod]
+    public void Load_MalformedSettings_ResetAndEdited_ReplacesBrokenFileOnShutdown()
+    {
+        TestRsfData.WriteStandard();
+        File.WriteAllText(RootSettings.SettingsFile.FullName, "{\"TargetCarId\":");
+        var fixture = new ViewModelFixture();
+        MainViewModel viewModel = fixture.ViewModel;
+        Exception loadException = Assert.ContainsSingle(ViewModelFixture.Execute(viewModel.Commands.Load));
+        Assert.IsInstanceOfType<SettingsException>(loadException);
+
+        Assert.IsEmpty(ViewModelFixture.Execute(viewModel.Commands.ResetToDefaults));
+        viewModel.IsDescriptionVisible = false;
+        viewModel.Adjustments.WeightRatio = 37;
+
+        Assert.IsTrue(viewModel.HandleShutdown(), "An explicit reset establishes settings that are safe to persist.");
+        RootSettings? savedSettings = JsonSerializer.Deserialize<RootSettings>(File.ReadAllText(RootSettings.SettingsFile.FullName));
+        Assert.IsNotNull(savedSettings);
+        Assert.IsFalse(savedSettings.IsDescriptionVisible);
+        Assert.AreEqual(37, savedSettings.AdjustmentWeightRatio);
+    }
 
     [TestMethod]
     public void Load_MalformedCache_LeavesLoadRetryableAndSucceedsAfterRepair()

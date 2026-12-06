@@ -43,6 +43,12 @@ public class RootSettings
         }
     }
 
+    private static string CreateTemporaryFilePath()
+    => $"{SettingsFile.FullName}.{Guid.NewGuid():N}.tmp";
+
+    private static void MoveFile(string temporaryFilePath)
+        => File.Move(temporaryFilePath, SettingsFile.FullName, overwrite: true);
+
     public bool IsDescriptionVisible { get; set; }
     public int? TargetCarId { get; set; }
     public CarSettings? PrimaryCar { get; set; }
@@ -56,9 +62,29 @@ public class RootSettings
     public int? AdjustmentTarmac { get; set; }
     public int? AdjustmentSnow { get; set; }
 
+    private SettingsException HandleException(Exception e, string temporaryFilePath)
+    {
+        Exception innerException = e;
+
+        try
+        {
+            File.Delete(temporaryFilePath);
+        }
+        catch (Exception cleanupException)
+        {
+            innerException = new AggregateException(e, cleanupException);
+        }
+
+        return new SettingsException(
+            string.Format(
+                SettingsTexts.RootSettingsSaveErrorFormat,
+                innerException.Message),
+            innerException);
+    }
+
     public async Task SaveAsync()
     {
-        string temporaryFilePath = $"{SettingsFile.FullName}.{Guid.NewGuid():N}.tmp";
+        string temporaryFilePath = CreateTemporaryFilePath();
 
         try
         {
@@ -72,25 +98,35 @@ public class RootSettings
                 await stream.FlushAsync();
             }
 
-            File.Move(temporaryFilePath, SettingsFile.FullName, overwrite: true);
+            MoveFile(temporaryFilePath);
         }
         catch (Exception e)
         {
-            Exception innerException = e;
-            try
+            throw HandleException(e, temporaryFilePath);
+        }
+    }
+
+    public void Save()
+    {
+        string temporaryFilePath = CreateTemporaryFilePath();
+
+        try
+        {
+            using (Stream stream = new FileStream(
+                temporaryFilePath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None))
             {
-                File.Delete(temporaryFilePath);
-            }
-            catch (Exception cleanupException)
-            {
-                innerException = new AggregateException(e, cleanupException);
+                JsonSerializer.Serialize(stream, this, SaveOptions);
+                stream.Flush();
             }
 
-            throw new SettingsException(
-                string.Format(
-                    SettingsTexts.RootSettingsSaveErrorFormat,
-                    innerException.Message),
-                innerException);
+            MoveFile(temporaryFilePath);
+        }
+        catch (Exception e)
+        {
+            throw HandleException(e, temporaryFilePath);
         }
     }
 }

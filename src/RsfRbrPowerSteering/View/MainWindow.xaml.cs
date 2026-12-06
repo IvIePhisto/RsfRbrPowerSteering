@@ -1,8 +1,6 @@
 ﻿using RsfRbrPowerSteering.Implementations;
-using RsfRbrPowerSteering.Model;
 using RsfRbrPowerSteering.ViewModel;
 using System.Windows;
-using System.Windows.Media;
 
 namespace RsfRbrPowerSteering.View;
 

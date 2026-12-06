@@ -29,6 +29,7 @@ internal abstract class AsyncCommandBase(ICommandManager commandManager) : Notif
     public async void Execute(object? parameter)
     {
         IsRunning = true;
+
         try
         {
             await ExecuteAsync(parameter);
