@@ -479,7 +479,13 @@ public sealed class MainViewModelTests
         var fixture = ViewModelFixture.CreateLoaded();
         MainViewModel viewModel = fixture.ViewModel;
         viewModel.PrimaryTemplate.SelectedCarId = 2;
-        viewModel.SecondaryTemplate.SelectedCarId = 1;
+        viewModel.SecondaryTemplate.SelectedCarId = 0;
+        viewModel.Adjustments.IsPrimarySurfaceNull = true;
+        viewModel.SecondaryTemplate.WeightKg = 1000;
+        viewModel.SecondaryTemplate.LockToLockRotation = 540;
+        viewModel.SecondaryTemplate.FfbSensGravel = 111;
+        viewModel.SecondaryTemplate.FfbSensTarmac = 222;
+        viewModel.SecondaryTemplate.FfbSensSnow = 333;
         viewModel.TargetCar = fixture.Car(1);
         CarViewModel car2 = fixture.Car(2);
         int rotationsChangedCount = 0;
@@ -515,9 +521,12 @@ public sealed class MainViewModelTests
         Assert.AreEqual(400, viewModel.PrimaryTemplate.FfbSensGravel);
         Assert.AreEqual(500, viewModel.PrimaryTemplate.FfbSensTarmac);
         Assert.AreEqual(600, viewModel.PrimaryTemplate.FfbSensSnow);
-        Assert.AreEqual(0, viewModel.SecondaryTemplate.SelectedCarId, "A removed selected car falls back to the default id.");
-        Assert.AreEqual(1000, viewModel.SecondaryTemplate.WeightKg, "Falling back preserves template values.");
+        Assert.AreEqual(0, viewModel.SecondaryTemplate.SelectedCarId, "A template without a selected car remains unselected.");
+        Assert.AreEqual(1000, viewModel.SecondaryTemplate.WeightKg, "A template without a selected car keeps its manual values.");
         Assert.AreEqual(540, viewModel.SecondaryTemplate.LockToLockRotation);
+        Assert.AreEqual(111, viewModel.SecondaryTemplate.FfbSensGravel, "A template without a selected car keeps its manual sensitivities.");
+        Assert.AreEqual(222, viewModel.SecondaryTemplate.FfbSensTarmac);
+        Assert.AreEqual(333, viewModel.SecondaryTemplate.FfbSensSnow);
         Assert.IsNull(viewModel.TargetCar, "A removed target resets to all cars.");
         Assert.AreEqual(CarFfbSens.MinimumSensitivity, fixture.Car(7).FfbSensCalculated.Gravel, "Calculated values clamp to the supported minimum.");
     }
