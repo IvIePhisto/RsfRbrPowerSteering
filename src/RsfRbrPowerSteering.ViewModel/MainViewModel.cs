@@ -451,13 +451,12 @@ public class MainViewModel : NotifyPropertyChangedBase
 
             _isReCalcuationEnabled = true;
             ReCalculate();
+            Interlocked.Exchange(ref _settingsInitializationCompleted, 1);
         }
         else
         {
             ResetToDefaults();
         }
-
-        Interlocked.Exchange(ref _settingsInitializationCompleted, 1);
     }
 
     public async Task SaveSettingsAsync()
@@ -587,6 +586,7 @@ public class MainViewModel : NotifyPropertyChangedBase
         SecondaryTemplate.ResetToDefaults(LockToLockRotations.LastOrDefault()?.IntValue ?? 0, weightsKg[^1]);
         _isReCalcuationEnabled = true;
         ReCalculate();
+        Interlocked.Exchange(ref _settingsInitializationCompleted, 1);
     }
 
     /// <summary>
