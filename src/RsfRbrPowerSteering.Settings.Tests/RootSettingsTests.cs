@@ -197,7 +197,7 @@ public sealed class RootSettingsTests
     }
 
     [TestMethod]
-    public async Task LoadAsyncAndSaveAsync_SettingsFileLocked_ThrowSettingsExceptionWrappingIOException()
+    public async Task LoadAsync_SettingsFileLocked_ThrowsSettingsExceptionWrappingIOException()
     {
         // Arrange
         await File.WriteAllTextAsync(SettingsFilePath, "{}", TestContext.CancellationToken);
@@ -206,12 +206,29 @@ public sealed class RootSettingsTests
         using (new FileStream(SettingsFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             // Act
-            SettingsException loadException = await Assert.ThrowsExactlyAsync<SettingsException>(RootSettings.LoadAsync);
+            SettingsException exception = await Assert.ThrowsExactlyAsync<SettingsException>(RootSettings.LoadAsync);
+
+            // Assert
+            Assert.IsInstanceOfType<IOException>(exception.InnerException);
+            Assert.AreEqual(string.Format(SettingsTexts.RootSettingsLoadErrorFormat, exception.InnerException.Message), exception.Message);
+        }
+    }
+
+    // On Unix, file locks are advisory and do not prevent replacing the file by renaming the temporary file over it.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task SaveAsync_SettingsFileLocked_ThrowsSettingsExceptionAndKeepsFile()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(SettingsFilePath, "{}", TestContext.CancellationToken);
+        RootSettings.SettingsFile.Refresh();
+
+        using (new FileStream(SettingsFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            // Act
             SettingsException saveException = await Assert.ThrowsExactlyAsync<SettingsException>(new RootSettings().SaveAsync);
 
             // Assert
-            Assert.IsInstanceOfType<IOException>(loadException.InnerException);
-            Assert.AreEqual(string.Format(SettingsTexts.RootSettingsLoadErrorFormat, loadException.InnerException.Message), loadException.Message);
             Assert.IsTrue(saveException.InnerException is IOException or UnauthorizedAccessException);
             Assert.AreEqual(string.Format(SettingsTexts.RootSettingsSaveErrorFormat, saveException.InnerException.Message), saveException.Message);
         }
@@ -236,9 +253,12 @@ public sealed class RootSettingsTests
         RootSettings? loaded = await RootSettings.LoadAsync();
 
         // Assert
-        Assert.IsInstanceOfType<UnauthorizedAccessException>(exception.InnerException);
+        Assert.IsTrue(
+            exception.InnerException is UnauthorizedAccessException or IOException,
+            "Windows reports UnauthorizedAccessException, Unix reports IOException.");
         Assert.AreEqual(string.Format(SettingsTexts.RootSettingsSaveErrorFormat, exception.InnerException.Message), exception.Message);
         Assert.IsNull(loaded, "A directory is not treated as an existing settings file.");
+        Assert.IsEmpty(Directory.GetFiles(TestWorkingDirectory.Path), "A failed save must remove its temporary file.");
     }
 
     private static string SettingsFilePath => Path.Combine(TestWorkingDirectory.Path, RootSettings.SettingsFile.Name);

@@ -45,7 +45,7 @@ public readonly struct CarInfo
             int lockToLockRotation = int.Parse(lockToLockRotationRaw);
 
             string weightRaw = carData.GetProperty("weight").GetString()!;
-            int weightKg = int.Parse(weightRaw[..(weightRaw.Length - 2)]); // strip "kg" at end.
+            int weightKg = int.Parse(weightRaw.AsSpan(0, weightRaw.Length - 2)); // strip "kg" at end.
 
             string drivetrainRaw = carData.GetProperty("drive_train").GetString()![..3];
             Drivetrain drivetrain = Enum.Parse<Drivetrain>(drivetrainRaw, true);

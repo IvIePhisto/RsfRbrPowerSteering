@@ -14,7 +14,7 @@ Per-car steering rotation overrides in `rallysimfans_personal.ini` are used for 
 
 ## Tests and limits
 
-On Windows with the .NET 8 SDK, run the Model, Settings, and ViewModel suites with:
+On Windows with the .NET 10 SDK, run the Model, Settings, and ViewModel suites with:
 
 ```powershell
 dotnet test .\src\RsfRbrPowerSteering.sln --blame-hang-timeout 2m

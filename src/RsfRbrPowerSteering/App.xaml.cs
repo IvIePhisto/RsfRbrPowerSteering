@@ -18,7 +18,7 @@ public partial class App : Application
     {
         if (!RsfFiles.Check(out IReadOnlyList<string> missingFilePaths))
         {
-            MessageBoxService.ShowMissingFilesError([.. missingFilePaths]);
+            MessageBoxService.ShowMissingFilesError(missingFilePaths);
             Shutdown();
 
             return;
