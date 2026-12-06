@@ -1,5 +1,9 @@
 # RSF RBR Power Steering: Development
 
+## Coding Style
+
+Code follows the Microsoft [C# coding conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions) and [C# identifier naming rules and conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/identifier-names). The repository's [`.editorconfig`](.editorconfig) captures the project-specific choices, such as explicit types unless the type is apparent, `System` usings after project usings, and blank lines before `return` and after blocks.
+
 ## Behavioral Details
 
 When both template cars have the same weight, weight scaling is ignored and only lock-to-lock rotation is used, regardless of the selected weight ratio. Equal template rotations give a constant rotation contribution equal to the mean of their drivetrain-adjusted FFB sensitivities. If both weight and rotation match, neither dimension scales the result; target drivetrain scaling still applies.
